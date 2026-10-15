@@ -1,3 +1,5 @@
+require('dotenv').config(); //load the secret settings from the .env file (brevo login etc), has to be first
+
 const express = require('express'); //loadded express
 
 const app = express();  //create server
@@ -9,7 +11,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-//email verification routes basically send code + confirm code
+//email verification routes (send code + confirm code)
 app.use('/api/auth/verify-email', require('./routes/emailVerification'));
 
 //listen for request on port 3000

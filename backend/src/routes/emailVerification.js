@@ -24,22 +24,19 @@ function hashCode(code) {
 
 //POST, create email and send it
 router.post('/send', async (req, res) => {
-  const email = cleanEmail(req.body?.email); //get the email they sent and tidy it up
+  const email = cleanEmail(req.body?.email);
 
-  //if its not a mumail email send back an error and stop
   if (!MUMAIL_REGEX.test(email)) {
     return res.status(400).json({ error: 'Please use your @mumail.ie email address' });
   }
 
-  //no point sending a code if they already verified
   if (await store.isVerified(email)) {
     return res.status(400).json({ error: 'This email is already verified' });
   }
 
   //stop people spamming the send button
-  const existing = await store.getCode(email); //check if they already have a code
+  const existing = await store.getCode(email);
   if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
-    //work out how many seconds they have left to wait
     const secondsLeft = Math.ceil(
       (RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000,
     );
@@ -53,45 +50,47 @@ router.post('/send', async (req, res) => {
 
   //a new code replaces any old one
   await store.saveCode(email, {
-    codeHash: hashCode(code), //only save the hashed code never the real one
-    expiresAt: Date.now() + CODE_LIFETIME_MS, //time it stops working
-    attempts: 0, //no wrong guesses yet
-    lastSentAt: Date.now(), //used for the 60 second wait
+    codeHash: hashCode(code),
+    expiresAt: Date.now() + CODE_LIFETIME_MS,
+    attempts: 0,
+    lastSentAt: Date.now(),
   });
 
-  //email them the real code, this is the only place the real code exists
-  await sendEmail({
-    to: email,
-    subject: 'Your Campus Events verification code',
-    text: `Your verification code is: ${code}\n\nIt expires in 10 minutes.`,
-  });
+  try {
+    await sendEmail({
+      to: email,
+      subject: 'Your Campus Events verification code',
+      text: `Your verification code is: ${code}\n\nIt expires in 10 minutes.`,
+    });
+  } catch (err) {
+    //if the email fails delete the code so they can try again straight away
+    console.error('Email failed to send:', err.message);
+    await store.deleteCode(email);
+    return res.status(500).json({ error: 'Could not send the email, please try again' });
+  }
 
-  res.json({ message: 'Verification code sent' }); //tell the frontend it worked
+  res.json({ message: 'Verification code sent' });
 });
 
 //POST confirm just check what code they typed in
 router.post('/confirm', async (req, res) => {
   const email = cleanEmail(req.body?.email);
-  const code = String(req.body?.code || '').trim(); //the code they typed in
+  const code = String(req.body?.code || '').trim();
 
-  //email has to be mumail and code has to be exactly 6 numbers
   if (!MUMAIL_REGEX.test(email) || !/^\d{6}$/.test(code)) {
     return res.status(400).json({ error: 'Please provide your email and the 6-digit code' });
   }
 
-  //get the saved code for this email, if theres none they never asked for one
   const record = await store.getCode(email);
   if (!record) {
     return res.status(400).json({ error: 'No code found for this email. Please request a new one' });
   }
 
-  //if its past the expiry time delete it
   if (Date.now() > record.expiresAt) {
     await store.deleteCode(email);
     return res.status(400).json({ error: 'This code has expired. Please request a new one' });
   }
 
-  //too many wrong guesses so get rid of the code, stops people guessing every number
   if (record.attempts >= MAX_ATTEMPTS) {
     await store.deleteCode(email);
     return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code' });
@@ -105,7 +104,6 @@ router.post('/confirm', async (req, res) => {
     Buffer.from(record.codeHash),
   );
 
-  //wrong code so add 1 to their attempts and tell them how many tries are left
   if (!isMatch) {
     record.attempts += 1;
     await store.saveCode(email, record);
@@ -115,10 +113,9 @@ router.post('/confirm', async (req, res) => {
 
   //if its correct cant use code again
   await store.deleteCode(email);
-  await store.markVerified(email); //remember this email is verified
+  await store.markVerified(email);
 
   res.json({ message: 'Email verified' });
 });
 
-//lets app.js use these routes
 module.exports = router;
