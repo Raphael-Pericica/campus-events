@@ -1,4 +1,5 @@
-//builds the verification email
+//builds the verification email, gives back the subject, a plain text version and a nice html version
+//the plain text one is a backup for email apps that cant show html
 
 function verificationEmail(code, minutes) {
   const subject = 'Your Campus Events verification code';
@@ -13,7 +14,8 @@ function verificationEmail(code, minutes) {
     "If you didn't ask for this code you can ignore this email.",
   ].join('\n');
 
-  //email body
+  //emails need old school html, tables and inline styles, because email apps
+  //like outlook dont support normal css properly
   const html = `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:Segoe UI,Arial,sans-serif;">

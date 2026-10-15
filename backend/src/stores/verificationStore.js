@@ -1,7 +1,7 @@
 /*this is temp storage until we get a database, this entire
 file will change. It is written in async for the future 
 since database calls take time im aware memory is insant
-which is what im using now just to test.
+which is what im using now just to test ill change it later.
 */
 
 //make a table every code thats sent but not used
@@ -30,7 +30,7 @@ async function markVerified(email) {
   verifiedEmails.add(email);
 }
 
-//check if this email is already verified, gives true or false
+//check if this email is already verified gives true or false
 async function isVerified(email) {
   return verifiedEmails.has(email);
 }
