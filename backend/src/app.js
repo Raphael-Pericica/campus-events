@@ -9,6 +9,9 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+//email verification routes basically send code + confirm code
+app.use('/api/auth/verify-email', require('./routes/emailVerification'));
+
 //listen for request on port 3000
 const PORT = 3000;
 app.listen(PORT, () => {
