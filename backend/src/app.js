@@ -1,0 +1,16 @@
+const express = require('express'); //loadded express
+
+const app = express();  //create server
+
+app.use(express.json()); //let it read json
+
+//GET /health reply with ok to check if server is alive 
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+//listen for request on port 3000
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
