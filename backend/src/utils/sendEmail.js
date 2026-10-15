@@ -1,9 +1,8 @@
-//right now only send email to terminal will make it send real email soon
+//right now only send email to terminal, will make it send real email soon
 
 const nodemailer = require('nodemailer'); //package that actually sends the emails
 
-//connection to brevo using the settings in .env
-//port 587 starts as a normal connection then switches to encrypted, thats why secure is false
+//connection to brevo using the settings in .env which is the email sender i am using
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT),
@@ -14,9 +13,9 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-async function sendEmail({ to, subject, text }) {
+async function sendEmail({ to, subject, text, html }) {
   //no email settings in .env so just print it in the terminal instead
-  //means anyone can still run the backend without the brevo key
+
   if (!process.env.SMTP_HOST) {
     console.log('\n----- EMAIL (not really sent yet) -----');
     console.log(`To:      ${to}`);
@@ -32,6 +31,7 @@ async function sendEmail({ to, subject, text }) {
     to,
     subject,
     text,
+    html, //the nicer version email apps show this if they can
   });
 }
 

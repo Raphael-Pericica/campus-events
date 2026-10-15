@@ -2,12 +2,29 @@ const express = require('express');  //express and crypto are just packages load
 const crypto = require('crypto');  //built into node makes random numbers and hashing
 const store = require('../stores/verificationStore');  //my own file
 const sendEmail = require('../utils/sendEmail');  //my own file aswell
+const rateLimit = require('../middleware/rateLimit'); //limits requests per ip address
+const { verificationEmail } = require('../utils/emailTemplates'); //the nice looking email
 
 const router = express.Router(); //its a mini app that holds a group of routes
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000; //codes last 10 minutes max
 const RESEND_COOLDOWN_MS = 60 * 1000; //wait 60 seconds before sending another
 const MAX_ATTEMPTS = 5; //wrong guesses allowed per code
+
+//max 5 code emails per ip every 15 mins, stops one person spamming lots of different emails
+//(also protects our brevo limit of 300 emails a day)
+const sendLimiter = rateLimit({
+  max: 5,
+  windowMs: 15 * 60 * 1000,
+  message: 'Too many code requests from this device.',
+});
+
+//max 20 code checks per ip every 15 mins, stops someone guessing codes across lots of emails
+const confirmLimiter = rateLimit({
+  max: 20,
+  windowMs: 15 * 60 * 1000,
+  message: 'Too many attempts from this device.',
+});
 
 //only maynooth student emails e.g. it looks for mumail in specific
 const MUMAIL_REGEX = /^[^\s@]+@mumail\.ie$/;
@@ -23,7 +40,7 @@ function hashCode(code) {
 }
 
 //POST, create email and send it
-router.post('/send', async (req, res) => {
+router.post('/send', sendLimiter, async (req, res) => {
   const email = cleanEmail(req.body?.email);
 
   if (!MUMAIL_REGEX.test(email)) {
@@ -59,8 +76,7 @@ router.post('/send', async (req, res) => {
   try {
     await sendEmail({
       to: email,
-      subject: 'Your Campus Events verification code',
-      text: `Your verification code is: ${code}\n\nIt expires in 10 minutes.`,
+      ...verificationEmail(code, CODE_LIFETIME_MS / 60000), //subject, text and html from the template
     });
   } catch (err) {
     //if the email fails delete the code so they can try again straight away
@@ -73,7 +89,7 @@ router.post('/send', async (req, res) => {
 });
 
 //POST confirm just check what code they typed in
-router.post('/confirm', async (req, res) => {
+router.post('/confirm', confirmLimiter, async (req, res) => {
   const email = cleanEmail(req.body?.email);
   const code = String(req.body?.code || '').trim();
 
