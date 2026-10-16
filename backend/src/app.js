@@ -11,8 +11,11 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-//email verification routes (send code + confirm code)
+//email verification routes send code + confirm code
 app.use('/api/auth/verify-email', require('./routes/emailVerification'));
+
+//password reset routes forgot password + reset password
+app.use('/api/auth', require('./routes/passwordReset'));
 
 //listen for request on port 3000
 const PORT = 3000;

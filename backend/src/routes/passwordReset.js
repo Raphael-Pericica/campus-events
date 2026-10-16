@@ -2,7 +2,7 @@
 
 const express = require('express');
 const crypto = require('crypto'); //built into node random codes and hashing
-const bcrypt = require('bcryptjs'); //for hashing passwords
+const bcrypt = require('bcryptjs'); //for hashing passwords properly
 const store = require('../stores/passwordStore'); //temp storage for reset codes and passwords
 const sendEmail = require('../utils/sendEmail');
 const rateLimit = require('../middleware/rateLimit');
@@ -17,10 +17,10 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72; //bcrypt only looks at the first 72 bytes so anything longer is pointless
 const BCRYPT_ROUNDS = 10; //how slow the hashing is 10 is the normal amount
 
-const MUMAIL_REGEX = /^[^\s@]+@mumail\.ie$/; //regex
+const MUMAIL_REGEX = /^[^\s@]+@mumail\.ie$/;
 
-//same message whether the account exists or not so nobody can use this 
-// to find out which emails have accounts
+//same message whether the account exists or not so nobody can use this
+//to find out which emails have accounts
 const GENERIC_REPLY = { message: 'If that email has an account, a reset code has been sent' };
 
 //max 5 reset emails per device every 15 mins
@@ -47,7 +47,7 @@ function hashCode(code) {
   return crypto.createHash('sha256').update(code).digest('hex');
 }
 
-//POST forgot password so emails a reset code
+//POST forgot password emails a reset code
 router.post('/forgot-password', forgotLimiter, async (req, res) => {
   const email = cleanEmail(req.body?.email);
 
@@ -79,7 +79,6 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
   try {
     await sendEmail({ to: email, ...resetEmail(code, CODE_LIFETIME_MS / 60000) });
   } catch (err) {
-   
     //email failed so delete the code so they can try again straight away
     console.error('Email failed to send:', err.message);
     await store.deleteResetCode(email);
@@ -124,7 +123,7 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
     return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code' });
   }
 
-  //timing safe compare same as email verification prevent info gathering
+  //timing safe compare same as email verification
   const isMatch = crypto.timingSafeEqual(
     Buffer.from(hashCode(code)),
     Buffer.from(record.codeHash),
@@ -138,7 +137,7 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
   }
 
   //code is right so hash the new password with bcrypt and save it
-  
+  //bcrypt is slow on purpose safer to use than sha256
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   await store.updatePassword(email, passwordHash);
   await store.deleteResetCode(email); //code cant be used again
