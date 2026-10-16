@@ -1,0 +1,10 @@
+#gitLab runs this automatically on every push and merge request
+#it installs the backend's packages and runs the tests
+#a red X on a merge request means a test failed: fix it before merging
+
+backend-tests:
+  image: node:22
+  script:
+    - cd backend
+    - npm ci
+    - npm test
