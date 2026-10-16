@@ -3,6 +3,7 @@ const crypto = require('crypto');  //built into node makes random numbers and ha
 const store = require('../stores/verificationStore');  //my own file
 const sendEmail = require('../utils/sendEmail');  //my own file aswell
 const rateLimit = require('../middleware/rateLimit'); //limits requests per ip address
+const emailLimit = require('../middleware/emailLimit'); // per-email cap on code requests
 const { verificationEmail } = require('../utils/emailTemplates'); //the nice looking email
 
 const router = express.Router(); //its a mini app that holds a group of routes
@@ -26,6 +27,14 @@ const confirmLimiter = rateLimit({
   message: 'Too many attempts from this device.',
 });
 
+//max 5 code emails per email address per hour across all devices
+//stops an attacker with many IPs from requesting endless codes for one account
+const emailLimiter = emailLimit({
+  max: 5,
+  windowMs: 60 * 60 * 1000,
+  message: 'Too many codes requested for this email.',
+});
+
 //only maynooth student emails e.g. it looks for mumail in specific
 const MUMAIL_REGEX = /^[^\s@]+@mumail\.ie$/;
 
@@ -40,7 +49,7 @@ function hashCode(code) {
 }
 
 //POST, create email and send it
-router.post('/send', sendLimiter, async (req, res) => {
+router.post('/send', sendLimiter, emailLimiter, async (req, res) => {
   const email = cleanEmail(req.body?.email);
 
   if (!MUMAIL_REGEX.test(email)) {
