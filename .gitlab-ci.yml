@@ -1,0 +1,15 @@
+#gitLab runs this automatically on every push and merge request
+
+backend-tests:
+  before_script:
+    - NODE_DIST=https://nodejs.org/dist/latest-v22.x
+    - NODE_FILE=$(curl -fsSL "$NODE_DIST/SHASUMS256.txt" | grep -o 'node-v[0-9.]*-linux-x64.tar.xz' | head -n 1)
+    - echo "Downloading $NODE_FILE"
+    - curl -fsSL "$NODE_DIST/$NODE_FILE" | tar -xJ
+    - export PATH="$PWD/${NODE_FILE%.tar.xz}/bin:$PATH"
+    - node -v
+    - npm -v
+  script:
+    - cd backend
+    - npm ci
+    - npm test
