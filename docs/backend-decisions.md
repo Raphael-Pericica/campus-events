@@ -78,7 +78,8 @@ Any file that `require`s it starts a real server on the port. This makes automat
       to avoid merge conflicts.)
 
 ### Decision
+Decided [x] — Split the Express application setup into app.js and server.js. The app.js file now configures and exports the Express application, while server.js is responsible for starting the server and listening on the specified port.
 
-_Not yet decided._
+This separation allows automated tests to import the application directly using Supertest without starting a separate server instance. It prevents tests from hanging or encountering EADDRINUSE errors caused by attempting to listen on a port that is already in use, making the application easier to test and maintain.
 
 ---
