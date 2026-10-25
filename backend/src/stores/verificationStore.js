@@ -10,6 +10,21 @@ const pendingCodes = new Map();
 //emails that have been verified
 const verifiedEmails = new Set();
 
+//counts code guesses
+//Use up one attempt in a single step so two requests cant both get through
+//the no await between the check and the update so both reqs cant get through
+async function useAttempt(email, max) {
+  const record = pendingCodes.get(email);
+  
+  if(!record || record.attempts >= max)
+  {
+    return null;
+  }
+
+  record.attempts += 1;
+  return record;
+}
+
 //save a code for this email, replaces the old one if there is one
 async function saveCode(email, record) {
   pendingCodes.set(email, record);
@@ -36,4 +51,4 @@ async function isVerified(email) {
 }
 
 //lets other files use these functions
-module.exports = { saveCode, getCode, deleteCode, markVerified, isVerified };
+module.exports = { useAttempt, saveCode, getCode, deleteCode, markVerified, isVerified };

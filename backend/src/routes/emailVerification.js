@@ -53,16 +53,19 @@ router.post('/send', sendLimiter, emailLimiter, async (req, res) => {
   const email = cleanEmail(req.body?.email);
 
   if (!MUMAIL_REGEX.test(email)) {
+    req.releaseEmailSlot?.();
     return res.status(400).json({ error: 'Please use your @mumail.ie email address' });
   }
 
   if (await store.isVerified(email)) {
+    req.releaseEmailSlot?.();
     return res.status(400).json({ error: 'This email is already verified' });
   }
 
   //stop people spamming the send button
   const existing = await store.getCode(email);
   if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
+    req.releaseEmailSlot?.();
     const secondsLeft = Math.ceil(
       (RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000,
     );
@@ -88,9 +91,12 @@ router.post('/send', sendLimiter, emailLimiter, async (req, res) => {
       ...verificationEmail(code, CODE_LIFETIME_MS / 60000), //subject, text and html from the template
     });
   } catch (err) {
-    //if the email fails delete the code so they can try again straight away
+    //if the email fails and they have an already existing code they can still use this code and it works
+    //if there was no older code just deletes the new one
     console.error('Email failed to send:', err.message);
-    await store.deleteCode(email);
+    if (existing) await store.saveCode(email, existing);
+    else await store.deleteCode(email);
+    req.releaseEmailSlot?.(); //nothing went out so dont count it
     return res.status(500).json({ error: 'Could not send the email, please try again' });
   }
 
@@ -116,23 +122,30 @@ router.post('/confirm', confirmLimiter, async (req, res) => {
     return res.status(400).json({ error: 'This code has expired. Please request a new one' });
   }
 
-  if (record.attempts >= MAX_ATTEMPTS) {
+  //use up an attempt before checking the code, done in one step in the store
+  //so two requests at once cant both get past the limit
+  const attempt = await store.useAttempt(email, MAX_ATTEMPTS);
+  if (!attempt) {
     await store.deleteCode(email);
     return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code' });
   }
 
   /*check the code matches the stored one and use timing safe to prevent attackers from
-    gaining info like how long a password is based on response time
-  */
+    gaining info like how long a password is based on response time*/
   const isMatch = crypto.timingSafeEqual(
     Buffer.from(hashCode(code)),
-    Buffer.from(record.codeHash),
+    Buffer.from(attempt.codeHash),
   );
 
   if (!isMatch) {
-    record.attempts += 1;
-    await store.saveCode(email, record);
-    const left = MAX_ATTEMPTS - record.attempts;
+    const left = MAX_ATTEMPTS - attempt.attempts;
+
+    //if the attempts reach 0 delete the code immediatly and request a new one
+    if(left <= 0)
+    {
+      await store.deleteCode(email);
+      return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code'});
+    }
     return res.status(400).json({ error: `Incorrect code. ${left} attempt(s) left` });
   }
 
