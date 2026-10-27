@@ -146,3 +146,74 @@ describe('PATCH /api/opportunities/:id', () => {
     });
 
 });
+
+//these use a fresh copy of the app each time so the jobs added or deleted
+//by the tests above dont change the results here
+describe('input checks', () => {
+
+    let freshApp;
+
+    beforeEach(() => {
+        jest.isolateModules(() => {
+            freshApp = require('../src/app');
+        });
+    });
+
+    test('filters can be combined (category and title)', async () => {
+        const res = await request(freshApp)
+            .get('/api/opportunities?category=Campus%20Job&title=lab');
+
+        expect(res.status).toBe(200);
+        expect(res.body.length).toBe(1);
+        expect(res.body[0].title).toBe("Lab Demonstrator");
+    });
+
+    test('a repeated filter doesnt crash the server', async () => {
+        const res = await request(freshApp)
+            .get('/api/opportunities?category=Internship&category=Campus%20Job');
+
+        expect(res.status).toBe(200);
+    });
+
+    test('creating with a title of just spaces is rejected', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: "   ", category: "Campus Job" });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('creating with a title that isnt text is rejected', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 123, category: "Campus Job" });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('updating to an empty title is rejected and the job is unchanged', async () => {
+        const res = await request(freshApp)
+            .patch('/api/opportunities/1')
+            .send({ title: "" });
+
+        expect(res.status).toBe(400);
+
+        const check = await request(freshApp).get('/api/opportunities?id=1');
+        expect(check.body[0].title).toBe("Computer Science Tutor");
+    });
+
+    test('updating a job that doesnt exist gives 404', async () => {
+        const res = await request(freshApp)
+            .patch('/api/opportunities/999')
+            .send({ title: "Anything" });
+
+        expect(res.status).toBe(404);
+    });
+
+    test('deleting a job that doesnt exist gives 404', async () => {
+        const res = await request(freshApp).delete('/api/opportunities/999');
+
+        expect(res.status).toBe(404);
+    });
+
+});

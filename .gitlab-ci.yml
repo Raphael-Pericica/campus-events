@@ -1,9 +1,4 @@
 #gitLab runs this automatically on every push and merge request
-#it installs the backend's packages and runs the test
-#a red X on a merge request means a test failed fix it before merging
-#
-#the uni runner is a "shell" runner without Node.js installed so each run
-# downloads Node 22 into the build folder first (no admin rights needed)
 
 backend-tests:
   before_script:
