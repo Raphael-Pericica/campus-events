@@ -29,16 +29,27 @@ function emailLimit({ max, windowMs, message }) {
       hits.set(email, entry);
     }
 
-    entry.count += 1;
-
-    if (entry.count > max) {
+    if (entry.count >= max) {
       const secondsLeft = Math.ceil((windowMs - (now - entry.windowStart)) / 1000);
       const minutesLeft = Math.ceil(secondsLeft / 60);
       res.set('Retry-After', String(secondsLeft));
       return res.status(429).json({ error: `${message} Try again in ${minutesLeft} minute(s)` });
     }
+    
+    //sent at the same time cant all get past the limit
+    entry.count += 1;
+
+    //the route calls this if no email actually went out so the slot is given back
+    //can only give it back once
+    let released = false;
+    req.releaseEmailSlot = () => {
+      if (released) return;
+      released = true;
+      entry.count -= 1;
+    };
 
     next();
+
   };
 }
 
