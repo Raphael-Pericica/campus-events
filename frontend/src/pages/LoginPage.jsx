@@ -4,9 +4,11 @@ import './LoginPage.css'
 
 //one page for both logging in and creating an account, since the form is the same
 
-export default function LoginPage({ onLoggedIn }) {
+//onForgotPassword opens the forgot password screen initialEmail and notice are used when
+//coming back from it, so the email is filled in and they see "password updated".
+export default function LoginPage({ onLoggedIn, onForgotPassword, initialEmail = '', notice = '' }) {
   const [mode, setMode] = useState('login') // 'login' or 'register'
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -91,6 +93,15 @@ export default function LoginPage({ onLoggedIn }) {
               At least 8 characters.
             </p>
           )}
+          {isLogin && (
+            <p className="auth-forgot">
+              <button type="button" className="auth-link" onClick={onForgotPassword}>
+                Forgot password?
+              </button>
+            </p>
+          )}
+
+          {notice && !error && <p className="auth-notice">{notice}</p>}
 
           {/*role="alert" makes screen readers announce the error as soon as it appears*/}
           {error && (

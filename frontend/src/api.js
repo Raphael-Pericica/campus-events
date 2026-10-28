@@ -59,3 +59,16 @@ export async function sendVerificationCode(email) {
 export async function confirmVerificationCode(email, code) {
   await request('/api/auth/verify-email/confirm', { method: 'POST', body: { email, code } })
 }
+
+//asks for a password reset code the backend gives the same reply whether or not
+//the account exists (so nobody can check which emails have accounts), so we just
+//pass that message on
+export async function forgotPassword(email) {
+  const { message } = await request('/api/auth/forgot-password', { method: 'POST', body: { email } })
+  return message
+}
+
+//sets a new password using the emailed code
+export async function resetPassword(email, code, newPassword) {
+  await request('/api/auth/reset-password', { method: 'POST', body: { email, code, newPassword } })
+}

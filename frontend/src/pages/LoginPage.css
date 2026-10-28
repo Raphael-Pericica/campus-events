@@ -146,3 +146,20 @@ i hate styling so frontend team please fix this */
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* "forgot password?"*/
+.auth-forgot {
+  margin: 8px 0 0;
+  text-align: right;
+  font-size: 13px;
+}
+
+/* blue info box "password updated log in with your new password" */
+.auth-notice {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a5f;
+}

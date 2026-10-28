@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getMe, logout } from './api'
 import LoginPage from './pages/LoginPage'
 import VerifyPage from './pages/VerifyPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import './App.css'
 
 //for now the app is just log in -> see who youre logged in as -> log out
@@ -10,6 +11,11 @@ export default function App() {
   //undefined = still checking with the backend, null = not logged in, object = logged in
   const [user, setUser] = useState(undefined)
   const [error, setError] = useState('')
+  //which screen a logged out visitor sees 'login' or 'forgot' (forgot password)
+  const [screen, setScreen] = useState('login')
+  //after a password reset fill in their email on the login page and say it worked
+  const [loginEmail, setLoginEmail] = useState('')
+  const [notice, setNotice] = useState('')
 
   //when the page first loads, ask the backend if the session cookie is still valid,
   //so a refresh doesn't log you out
@@ -31,13 +37,35 @@ export default function App() {
     return <p className="app-loading">Loading…</p>
   }
 
+  if (!user && screen === 'forgot') {
+    return (
+      <ForgotPasswordPage
+        onBack={() => setScreen('login')}
+        onPasswordReset={(email) => {
+          setLoginEmail(email)
+          setNotice('Password updated. Log in with your new password.')
+          setScreen('login')
+        }}
+      />
+    )
+  }
+
   if (!user) {
     return (
       <>
         {error && <p className="app-banner">{error}</p>}
+        {/* key React starts a fresh login form when the filled in email changes */}
         <LoginPage
+          key={loginEmail}
+          initialEmail={loginEmail}
+          notice={notice}
+          onForgotPassword={() => {
+            setNotice('')
+            setScreen('forgot')
+          }}
           onLoggedIn={(loggedInUser) => {
             setError('')
+            setNotice('')
             setUser(loggedInUser)
           }}
         />
