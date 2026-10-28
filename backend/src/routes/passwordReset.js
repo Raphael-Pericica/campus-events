@@ -4,6 +4,7 @@ const express = require('express');
 const crypto = require('crypto'); //built into node random codes and hashing
 const bcrypt = require('bcryptjs'); //for hashing passwords
 const store = require('../stores/passwordStore'); //temp storage for reset codes and passwords
+const sessionStore = require('../stores/sessionStore'); // to log the account out everywhere after a reset
 const sendEmail = require('../utils/sendEmail');
 const rateLimit = require('../middleware/rateLimit');
 const emailLimit = require('../middleware/emailLimit'); // per email cap on code requests
@@ -151,6 +152,7 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   await store.updatePassword(email, passwordHash);
   await store.deleteResetCode(email); //code cant be used again
+  await sessionStore.deleteSessionsFor(email); // anyone logged in with the old password gets logged out
 
   res.json({ message: 'Password updated' });
 });

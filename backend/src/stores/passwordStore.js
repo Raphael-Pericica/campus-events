@@ -1,8 +1,8 @@
 //temp storage until we get mongodb
 
-const resetCodes = new Map();
+const userStore = require('./userStore'); //the accounts now live in userStore
 
-const passwords = new Map();
+const resetCodes = new Map();
 
 //save a reset code for this email replaces the old one if there is one
 async function saveResetCode(email, record) {
@@ -21,17 +21,18 @@ async function deleteResetCode(email) {
 
 //no users exist yet so everyone counts as having an account for now until we add mongodb
 async function userExists(email) {
-  return true;
+  return Boolean(await userStore.findUser(email));
 }
 
 //save the new hashed password later i will use mongodb to do this
 async function updatePassword(email, passwordHash) {
-  passwords.set(email, passwordHash);
+  await userStore.setPasswordHash(email, passwordHash);
 }
 
 //get the hashed password only used for testing until login is built
 async function getPasswordHash(email) {
-  return passwords.get(email);
+  const user = await userStore.findUser(email);
+  return user?.passwordHash;
 }
 
 module.exports = {
