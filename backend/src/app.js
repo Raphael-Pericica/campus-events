@@ -1,8 +1,10 @@
 require('dotenv').config(); //load the secret settings from the .env file (brevo login etc), has to be first
 
 const express = require('express'); //loaded express
-
+const path = require('path');
 const app = express();  //create server
+
+const opportunitiesRouter = require('./routes/opportunities');
 
 app.use(express.json()); //let it read json
 
@@ -20,8 +22,9 @@ app.use('/api/auth', require('./routes/passwordReset'));
 // account routes (register, login, logout, me)
 app.use('/api/auth', require('./routes/auth'));
 
+app.use('/api/opportunities', opportunitiesRouter);
 // ---- add new routes ABOVE this line ----
-
+app.use(express.static(path.join(__dirname, '../public')));
 //Error catches
 // whenever no route matched 404 status code instead of Express's HTML cannot GET page we return "not found"
 app.use((req, res) => {
