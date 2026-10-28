@@ -14,6 +14,9 @@ app.get('/health', (req, res) => {
 //email verification routes (send code + confirm code)
 app.use('/api/auth/verify-email', require('./routes/emailVerification'));
 
+//password reset routes (forgot password + reset password)
+app.use('/api/auth', require('./routes/passwordReset'));
+
 // ---- add new routes ABOVE this line ----
 
 //Error catches

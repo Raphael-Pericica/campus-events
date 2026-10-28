@@ -61,6 +61,7 @@ router.post('/forgot-password', forgotLimiter, emailLimiter, async (req, res) =>
   const email = cleanEmail(req.body?.email);
 
   if (!MUMAIL_REGEX.test(email)) {
+    req.releaseEmailSlot?.(); //not a real email so dont count it against the limit
     return res.status(400).json({ error: 'Please use your @mumail.ie email address' });
   }
 
@@ -88,10 +89,12 @@ router.post('/forgot-password', forgotLimiter, emailLimiter, async (req, res) =>
   try {
     await sendEmail({ to: email, ...resetEmail(code, CODE_LIFETIME_MS / 60000) });
   } catch (err) {
-   
-    //email failed so delete the code so they can try again straight away
+    //if the email fails and they have an already existing code they can still use this code and it works
+    //if there was no older code just deletes the new one
     console.error('Email failed to send:', err.message);
-    await store.deleteResetCode(email);
+    if (existing) await store.saveResetCode(email, existing);
+    else await store.deleteResetCode(email);
+    req.releaseEmailSlot?.(); //nothing went out so dont count it
     return res.status(500).json({ error: 'Could not send the email, please try again' });
   }
 
@@ -128,7 +131,10 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Invalid or expired code. Please request a new one' });
   }
 
-  if (record.attempts >= MAX_ATTEMPTS) {
+  //use up an attempt before checking the code, done in one step in the store
+  //so two requests at once cant both get past the limit
+  const attempt = await store.useAttempt(email, MAX_ATTEMPTS);
+  if (!attempt) {
     await store.deleteResetCode(email);
     return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code' });
   }
@@ -136,21 +142,26 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
   //timing safe compare same as email verification prevent info gathering
   const isMatch = crypto.timingSafeEqual(
     Buffer.from(hashCode(code)),
-    Buffer.from(record.codeHash),
+    Buffer.from(attempt.codeHash),
   );
 
   if (!isMatch) {
-    record.attempts += 1;
-    await store.saveResetCode(email, record);
-    const left = MAX_ATTEMPTS - record.attempts;
+    const left = MAX_ATTEMPTS - attempt.attempts;
+
+    //if the attempts reach 0 delete the code immediatly and request a new one
+    if(left <= 0)
+    {
+      await store.deleteResetCode(email);
+      return res.status(429).json({ error: 'Too many wrong attempts. Please request a new code'});
+    }
     return res.status(400).json({ error: `Incorrect code. ${left} attempt(s) left` });
   }
 
   //code is right so hash the new password with bcrypt and save it
   
+  await store.deleteResetCode(email); //code cant be used again, use up the code first so a second request cant use it too
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   await store.updatePassword(email, passwordHash);
-  await store.deleteResetCode(email); //code cant be used again
 
   res.json({ message: 'Password updated' });
 });
