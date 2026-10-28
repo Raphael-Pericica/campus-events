@@ -1,0 +1,48 @@
+/*
+again frontend feel free to change the styling please
+*/
+.app-loading {
+  padding: 48px 16px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.app-banner {
+  margin: 0;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.app-home {
+  max-width: 480px;
+  margin: 64px auto;
+  padding: 0 16px;
+}
+
+.app-home h1 {
+  margin: 0 0 8px;
+  color: #1e3a5f;
+}
+
+.app-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.app-logout {
+  margin-top: 16px;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid #1e3a5f;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e3a5f;
+  cursor: pointer;
+}
