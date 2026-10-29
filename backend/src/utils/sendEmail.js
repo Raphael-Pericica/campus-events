@@ -31,7 +31,7 @@ async function sendEmail({ to, subject, text, html }) {
     to,
     subject,
     text,
-    html, //the nicer version email apps show this if they can
+    html, //the nicer version email apps show this if it can
   });
 }
 
