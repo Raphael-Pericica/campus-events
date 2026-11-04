@@ -4,6 +4,21 @@ const userStore = require('./userStore'); //the accounts now live in userStore
 
 const resetCodes = new Map();
 
+//counts code guesses
+//Use up one attempt in a single step so two requests cant both get through
+//the no await between the check and the update so both reqs cant get through
+async function useAttempt(email, max) {
+  const record = resetCodes.get(email);
+
+  if(!record || record.attempts >= max)
+  {
+    return null;
+  }
+
+  record.attempts += 1;
+  return record;
+}
+
 //save a reset code for this email replaces the old one if there is one
 async function saveResetCode(email, record) {
   resetCodes.set(email, record);
@@ -36,6 +51,7 @@ async function getPasswordHash(email) {
 }
 
 module.exports = {
+  useAttempt,
   saveResetCode,
   getResetCode,
   deleteResetCode,

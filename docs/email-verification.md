@@ -208,11 +208,10 @@ Fix: `app.set('trust proxy', 1)` in `app.js` when we deploy.
 - Two `/send` requests at the exact same time can both get past the 60s cooldown. Two emails go out
   and only the second code works. The per-email limit still caps it, so it's harmless.
 - "This email is already verified" tells anyone whether an email is verified. That's OK for mumail-only accounts.
-- The top comment in `sendEmail.js` still says it only prints to the terminal. It sends real email now.
 
 ### Questions for the meeting
 
-- [ ] Do we verify the email **before** an account is created (current design) or **after** sign-up?
-- [ ] What can an unverified user do: nothing, or browse only?
+- [x] Do we verify the email **before** an account is created (current design) or **after** sign-up?
+- [x] What can an unverified user do: nothing, or browse only?
 
 ### Decision
