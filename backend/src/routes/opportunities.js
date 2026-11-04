@@ -19,6 +19,16 @@ function isText(value) {
     return typeof value === 'string' && value.trim() !== '';
 }
 
+// Accept only real calendar dates in YYYY-MM-DD format.
+function isValidDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 router.get('/', (req, res) => {
 
     const category = searchText(req.query.category);
@@ -33,13 +43,25 @@ router.get('/', (req, res) => {
         (!id || job.id === Number(id))
     );
 
+    // Sorting is optional, so existing API requests keep their original order.
+    if (req.query.sort === 'closingDate') {
+        const direction = req.query.order === 'desc' ? -1 : 1;
+        filtered.sort((a, b) => {
+            // Opportunities without a date always appear after dated opportunities.
+            if (!a.closingDate && !b.closingDate) return 0;
+            if (!a.closingDate) return 1;
+            if (!b.closingDate) return -1;
+            return a.closingDate.localeCompare(b.closingDate) * direction;
+        });
+    }
+
     res.status(200).json(filtered);
 
 });
 
 router.post('/', (req, res) => {
 
-    const { title, category } = req.body || {}; // || {} so a request with no body doesnt crash
+    const { title, category, closingDate } = req.body || {}; // || {} so a request with no body doesnt crash
 
     if (!isText(title) || !isText(category)) {
         return res.status(400).json({
@@ -47,10 +69,17 @@ router.post('/', (req, res) => {
         });
     }
 
+    if (closingDate !== undefined && closingDate !== null && !isValidDate(closingDate)) {
+        return res.status(400).json({
+            error: "Closing date must be a valid date in YYYY-MM-DD format"
+        });
+    }
+
     const newJob = {
         id: Math.max(0, ...opportunities.map(job => job.id)) + 1,
         title: title.trim(),
-        category: category.trim()
+        category: category.trim(),
+        closingDate: closingDate || null
     };
 
     opportunities.push(newJob);
@@ -95,7 +124,7 @@ router.patch('/:id', (req, res) => {
         });
     }
 
-    const { title, category } = req.body || {}; // || {} so a request with no body doesnt crash
+    const { title, category, closingDate } = req.body || {}; // || {} so a request with no body doesnt crash
 
     // check everything before changing anything, so a bad request doesn't half update the job
     if (title !== undefined && !isText(title)) {
@@ -110,12 +139,22 @@ router.patch('/:id', (req, res) => {
         });
     }
 
+    if (closingDate !== undefined && closingDate !== null && !isValidDate(closingDate)) {
+        return res.status(400).json({
+            error: "Closing date must be a valid date in YYYY-MM-DD format"
+        });
+    }
+
     if (title !== undefined) {
         job.title = title.trim();
     }
 
     if (category !== undefined) {
         job.category = category.trim();
+    }
+
+    if (closingDate !== undefined) {
+        job.closingDate = closingDate;
     }
 
     return res.status(200).json(job);

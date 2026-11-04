@@ -159,6 +159,53 @@ describe('input checks', () => {
         });
     });
 
+    test('sorts opportunities by earliest closing date first', async () => {
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
+        });
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
+        });
+
+        const res = await request(freshApp).get('/api/opportunities?sort=closingDate&order=asc');
+
+        expect(res.status).toBe(200);
+        expect(res.body[0].title).toBe('Earlier role');
+        expect(res.body[1].title).toBe('Later role');
+    });
+
+    test('sorts opportunities by latest closing date first', async () => {
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
+        });
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
+        });
+
+        const res = await request(freshApp).get('/api/opportunities?sort=closingDate&order=desc');
+
+        expect(res.status).toBe(200);
+        expect(res.body[0].title).toBe('Later role');
+        expect(res.body[1].title).toBe('Earlier role');
+    });
+
+    test('rejects an invalid closing date when creating an opportunity', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 'Test role', category: 'Campus Job', closingDate: '2026-02-30' });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('updates an opportunity closing date', async () => {
+        const res = await request(freshApp)
+            .patch('/api/opportunities/1')
+            .send({ closingDate: '2026-12-01' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.closingDate).toBe('2026-12-01');
+    });
+
     test('filters can be combined (category and title)', async () => {
         const res = await request(freshApp)
             .get('/api/opportunities?category=Campus%20Job&title=lab');
