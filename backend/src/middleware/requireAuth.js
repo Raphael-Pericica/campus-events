@@ -13,7 +13,13 @@ function readCookie(req, name) {
   const header = req.headers.cookie || '';
   for (const part of header.split(';')) {
     const [key, ...rest] = part.trim().split('=');
-    if (key === name) return decodeURIComponent(rest.join('='));
+    if (key === name) {
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return null; //badly encoded cookie like "session=%" counts as no cookie
+      }
+    }
   }
   return null;
 }
@@ -28,7 +34,6 @@ async function requireAuth(req, res, next) {
   }
 
   req.user = user;
-  req.sessionToken = token; //so logout knows which session to end
   next();
 }
 

@@ -67,7 +67,7 @@ npm test
 
 ## 2026-10-23: Current state
 
-**Status:** Sending and checking codes works. **Not connected to user accounts yet.**  
+**Status:** Sending and checking codes works for the logged in account.  
 **Files:**
 
 | File | Job |
@@ -83,7 +83,7 @@ Routes are mounted in `app.js` at `/api/auth/verify-email`.
 
 ### How it works
 
-1. The user enters their `@mumail.ie` email and the frontend calls `/send`.
+1. The user signs up or logs in, and the frontend calls `/send`. Both routes verify the account that is logged in.
 2. The backend makes a random 6-digit code, stores a **hash** of it (never the code itself) and emails the code.
 3. The user types the code in and the frontend calls `/confirm`.
 4. If it matches, the code is deleted (so it can't be used twice) and the email is marked as verified.
@@ -95,26 +95,26 @@ The error message is safe to show to the user directly.
 
 #### `POST /api/auth/verify-email/send`
 
-Body: `{ "email": "student@mumail.ie" }`
+Needs the session cookie. No body is needed.
 
 | Status | When |
 |---|---|
 | `200 {"message":"Verification code sent"}` | Code was emailed |
-| `400` | Not a `@mumail.ie` email, or the email is already verified |
+| `400` | The email is already verified |
+| `401` | Not logged in |
 | `429` | Asked again within 60 seconds, or hit one of the rate limits (see below) |
 | `500` | The email failed to send (try again) |
 
 #### `POST /api/auth/verify-email/confirm`
 
-Body: `{ "email": "student@mumail.ie", "code": "123456" }`
+Needs the session cookie. Body: `{ "code": "123456" }`
 
 | Status | When |
 |---|---|
 | `200 {"message":"Email verified"}` | Correct code, email is now verified |
-| `400` | Missing/invalid email or code, no code was requested, code expired, or wrong code (message says how many attempts are left) |
+| `400` | Missing/invalid code, no code was requested, code expired, or wrong code (message says how many attempts are left) |
+| `401` | Not logged in |
 | `429` | 5 wrong attempts (code is deleted, request a new one), or hit the IP limit |
-
-Emails are trimmed and lowercased, so `Student@MUMAIL.ie` and `student@mumail.ie` are the same.
 
 ### Limits
 
@@ -127,7 +127,7 @@ Emails are trimmed and lowercased, so `Student@MUMAIL.ie` and `student@mumail.ie
 | Code checks per IP | 20 every 15 minutes |
 | Code emails per email address | 5 per hour (from any IP) |
 
-A request that didn't actually send an email (bad email, already verified, cooldown, send failed)
+A request that didn't actually send an email (already verified, cooldown, send failed)
 **doesn't count** towards the per-email limit.
 
 ### Decisions made and why
@@ -155,16 +155,17 @@ npm run dev
 ```
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/verify-email/send -H "Content-Type: application/json" -d "{\"email\":\"test@mumail.ie\"}"
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/register -H "Content-Type: application/json" -d "{\"email\":\"test@mumail.ie\",\"password\":\"password123\"}"
+curl -b cookies.txt -X POST http://localhost:3000/api/auth/verify-email/send
 # copy the code from the server terminal
-curl -X POST http://localhost:3000/api/auth/verify-email/confirm -H "Content-Type: application/json" -d "{\"email\":\"test@mumail.ie\",\"code\":\"123456\"}"
+curl -b cookies.txt -X POST http://localhost:3000/api/auth/verify-email/confirm -H "Content-Type: application/json" -d "{\"code\":\"123456\"}"
 ```
 
 On Windows PowerShell use `curl.exe` instead of `curl`.
 
 | Try | Expected |
 |---|---|
-| Send with `test@gmail.com` | `400` mumail error |
+| Send without logging in | `401` "Please log in" |
 | Send twice within a minute | second one `429` "Please wait X seconds" |
 | Confirm with a wrong code | `400` "Incorrect code. 4 attempt(s) left" |
 | 5 wrong codes | `429` and the code no longer works |
@@ -180,13 +181,13 @@ On Windows PowerShell use `curl.exe` instead of `curl`.
 
 ### 1. Verification isn't connected to anything yet (most important)
 Verified emails are kept in a `Set` in memory, so **they're wiped every time the server restarts**.
-Nothing else checks `isVerified` yet. There's no sign-up, and login doesn't check it.
+Accounts can log in before verifying. `requireVerified` exists for routes that need it, but nothing uses it yet.
 
 Once we have a database:
 - add an `email_verified` column to the users table
 - `markVerified` / `isVerified` read and write that column instead of the `Set`
 - pending codes go in a table too (email, code_hash, expires_at, attempts, last_sent_at)
-- sign-up and/or login check that the email is verified
+- routes that need a verified account use `requireVerified`
 
 ### 2. ~~No automated tests~~ (done 2026-10-25, see the entry at the top)
 - [x] non-mumail email returns 400

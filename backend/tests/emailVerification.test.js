@@ -7,17 +7,23 @@ jest.mock('../src/utils/sendEmail');
 
 const SEND = '/api/auth/verify-email/send';
 const CONFIRM = '/api/auth/verify-email/confirm';
+const REGISTER = '/api/auth/register';
 const EMAIL = 'test@mumail.ie';
+const PASSWORD = 'correct-horse-battery';
 
 let app;
 let sendEmail;
+let agent; //a browser that is logged in to the EMAIL account
 
 //the store and rate limiters keep their data in memory, so load a fresh app for every test
 //otherwise one test would use up the limits for the next one
-beforeEach(() => {
+beforeEach(async () => {
   jest.resetModules();
   app = require('../src/app');
   sendEmail = require('../src/utils/sendEmail');
+
+  agent = request.agent(app);
+  await agent.post(REGISTER).send({ email: EMAIL, password: PASSWORD });
 });
 
 afterEach(() => {
@@ -37,53 +43,64 @@ function skipAhead(ms) {
 }
 
 describe('POST /send', () => {
-  test('rejects emails that arent @mumail.ie', async () => {
-    const res = await request(app).post(SEND).send({ email: 'test@gmail.com' });
-    expect(res.status).toBe(400);
+
+  test('you have to be logged in', async () => {
+    const res = await request(app).post(SEND).send({ email: EMAIL });
+    expect(res.status).toBe(401);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  test('rejects a missing email', async () => {
-    const res = await request(app).post(SEND).send({});
-    expect(res.status).toBe(400);
+  test('the code goes to the logged in account, not an email in the body', async () => {
+    const res = await agent.post(SEND).send({ email: 'someone.else@mumail.ie' });
+    expect(res.status).toBe(200);
+    expect(sendEmail.mock.calls[0][0].to).toBe(EMAIL);
   });
 
-  test('sends a 6 digit code to a valid email', async () => {
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+  test('changing the email in the body cant get around the per email limit', async () => {
+    app.set('trust proxy', true); //only in tests, lets X-Forwarded-For set req.ip
+    const statuses = [];
+    for (let i = 1; i <= 6; i++) {
+      skipAhead(61 * 1000); //get past the 60 second cooldown
+      const res = await agent
+        .post(SEND)
+        .set('X-Forwarded-For', `10.0.0.${i}`)
+        .send({ email: `student${i}@mumail.ie` });
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  test('sends a 6 digit code to the account', async () => {
+    const res = await agent.post(SEND);
     expect(res.status).toBe(200);
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to).toBe(EMAIL);
     expect(lastCode()).toMatch(/^\d{6}$/);
   });
 
-  test('upper case and spaces are cleaned up', async () => {
-    const res = await request(app).post(SEND).send({ email: '  Test@MUMAIL.ie ' });
-    expect(res.status).toBe(200);
-    expect(sendEmail.mock.calls[0][0].to).toBe(EMAIL);
-  });
 
   test('asking again within 60 seconds is blocked', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
+    const res = await agent.post(SEND);
     expect(res.status).toBe(429);
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   test('a new code after the cooldown replaces the old one', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const oldCode = lastCode();
 
     skipAhead(61 * 1000);
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+    const res = await agent.post(SEND);
     expect(res.status).toBe(200);
     const newCode = lastCode();
 
     //make sure the codes are actually different so the test means something
     if (newCode !== oldCode) {
-      const oldRes = await request(app).post(CONFIRM).send({ email: EMAIL, code: oldCode });
+      const oldRes = await agent.post(CONFIRM).send({ code: oldCode });
       expect(oldRes.status).toBe(400);
     }
-    const newRes = await request(app).post(CONFIRM).send({ email: EMAIL, code: newCode });
+    const newRes = await agent.post(CONFIRM).send({ code: newCode });
     expect(newRes.status).toBe(200);
   });
 
@@ -91,110 +108,130 @@ describe('POST /send', () => {
     sendEmail.mockRejectedValueOnce(new Error('brevo is down'));
     jest.spyOn(console, 'error').mockImplementation(() => {}); //keep the test output clean
 
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+    const res = await agent.post(SEND);
     expect(res.status).toBe(500);
 
     //no cooldown because nothing was sent
-    const retry = await request(app).post(SEND).send({ email: EMAIL });
+    const retry = await agent.post(SEND);
     expect(retry.status).toBe(200);
   });
 
   test('if a resend fails the old code still works', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const oldCode = lastCode();
 
     skipAhead(61 * 1000);
     sendEmail.mockRejectedValueOnce(new Error('brevo is down'));
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+    const res = await agent.post(SEND);
     expect(res.status).toBe(500);
 
-    const confirm = await request(app).post(CONFIRM).send({ email: EMAIL, code: oldCode });
+    const confirm = await agent.post(CONFIRM).send({ code: oldCode });
     expect(confirm.status).toBe(200);
   });
 
   test('already verified emails cant ask for another code', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
-    await request(app).post(CONFIRM).send({ email: EMAIL, code: lastCode() });
+    await agent.post(SEND);
+    await agent.post(CONFIRM).send({ code: lastCode() });
 
-    const res = await request(app).post(SEND).send({ email: EMAIL });
+    const res = await agent.post(SEND);
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/already verified/);
   });
 
   test('one device can only ask for 5 codes every 15 minutes', async () => {
-    for (let i = 1; i <= 5; i++) {
-      const res = await request(app).post(SEND).send({ email: `student${i}@mumail.ie` });
-      expect(res.status).toBe(200);
+    for (let i = 1; i <= 6; i++) {
+      const student = request.agent(app);
+      await student.post(REGISTER).send({ email: `student${i}@mumail.ie`, password: PASSWORD });
+
+      const res = await student.post(SEND);
+      expect(res.status).toBe(i <= 5 ? 200 : 429);
     }
-    const res = await request(app).post(SEND).send({ email: 'student6@mumail.ie' });
-    expect(res.status).toBe(429);
   });
 });
 
 describe('POST /confirm', () => {
+
+  test('you have to be logged in', async () => {
+    await agent.post(SEND);
+    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code: lastCode() });
+    expect(res.status).toBe(401);
+  });
+
+  test('a code only verifies the account that is logged in', async () => {
+    const other = request.agent(app);
+    await other.post(REGISTER).send({ email: 'other@mumail.ie', password: PASSWORD });
+
+    await agent.post(SEND);
+    const res = await other.post(CONFIRM).send({ email: EMAIL, code: lastCode() });
+    expect(res.status).toBe(400); //other has no code of its own
+
+    const me = await agent.get('/api/auth/me');
+    expect(me.body.user.verified).toBe(false);
+  });
+
   test('rejects a missing or badly formatted code', async () => {
-    const noCode = await request(app).post(CONFIRM).send({ email: EMAIL });
+    const noCode = await agent.post(CONFIRM).send({});
     expect(noCode.status).toBe(400);
 
-    const letters = await request(app).post(CONFIRM).send({ email: EMAIL, code: 'abcdef' });
+    const letters = await agent.post(CONFIRM).send({ code: 'abcdef' });
     expect(letters.status).toBe(400);
   });
 
   test('rejects if no code was ever requested', async () => {
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code: '123456' });
+    const res = await agent.post(CONFIRM).send({ code: '123456' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/No code found/);
   });
 
   test('the right code verifies the email', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code: lastCode() });
+    await agent.post(SEND);
+    const res = await agent.post(CONFIRM).send({ code: lastCode() });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ message: 'Email verified' });
   });
 
   test('a code cant be used twice', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const code = lastCode();
-    await request(app).post(CONFIRM).send({ email: EMAIL, code });
+    await agent.post(CONFIRM).send({ code });
 
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code });
+    const res = await agent.post(CONFIRM).send({ code });
     expect(res.status).toBe(400);
   });
 
   test('a wrong code says how many attempts are left', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const wrong = lastCode() === '000000' ? '111111' : '000000';
 
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code: wrong });
+    const res = await agent.post(CONFIRM).send({ code: wrong });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Incorrect code. 4 attempt(s) left');
   });
 
   test('after 5 wrong codes the code is deleted', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const code = lastCode();
     const wrong = code === '000000' ? '111111' : '000000';
 
     for (let i = 1; i <= 4; i++) {
-      const res = await request(app).post(CONFIRM).send({ email: EMAIL, code: wrong });
+      const res = await agent.post(CONFIRM).send({ code: wrong });
       expect(res.status).toBe(400);
     }
-    const fifth = await request(app).post(CONFIRM).send({ email: EMAIL, code: wrong });
+    const fifth = await agent.post(CONFIRM).send({ code: wrong });
     expect(fifth.status).toBe(429);
 
     //even the right code doesnt work now
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code });
+    const res = await agent.post(CONFIRM).send({ code });
     expect(res.status).toBe(400);
   });
 
   test('an expired code is rejected', async () => {
-    await request(app).post(SEND).send({ email: EMAIL });
+    await agent.post(SEND);
     const code = lastCode();
 
     skipAhead(11 * 60 * 1000); //codes last 10 minutes
-    const res = await request(app).post(CONFIRM).send({ email: EMAIL, code });
+    const res = await agent.post(CONFIRM).send({ code });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/expired/);
   });

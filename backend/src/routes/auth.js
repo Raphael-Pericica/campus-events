@@ -28,17 +28,18 @@ const LOGIN_FAILED = { error: 'Incorrect email or password' };
 //response time would give it away to attackers
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
-//max 10 sign ups per device per hour stops someone mass creating accounts
+//max 50 sign ups per device per hour stops someone mass creating accounts
+//kept fairly high because everyone on campus Wi-Fi can share the same IP address
 const registerLimiter = rateLimit({
-  max: 10,
+  max: 50,
   windowMs: 60 * 60 * 1000,
   message: 'Too many accounts created from this device.',
 });
 
-//max 30 login attempts per device per 15 minutes kept fairly high because
-//everyone on campus Wi-Fi can share the same IP address.
+//max 100 failed login attempts per device per 15 minutes kept fairly high because
+//everyone on campus Wi-Fi can share the same IP address. Successful logins give their slot back
 const loginLimiter = rateLimit({
-  max: 30,
+  max: 100,
   windowMs: 15 * 60 * 1000,
   message: 'Too many login attempts from this device.',
 });
@@ -76,7 +77,9 @@ async function publicUser(user) {
 }
 
 //creates a session and puts its token in the cookie
-async function logIn(res, email) {
+//ends the session this browser already had so old ones dont stay active
+async function logIn(req, res, email) {
+  await sessionStore.deleteSession(readCookie(req, SESSION_COOKIE));
   const token = await sessionStore.createSession(email);
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true, //javaScript in the page cant read it
@@ -108,7 +111,7 @@ router.post('/register', registerLimiter, async (req, res) => {
     return res.status(409).json({ error: 'An account with this email already exists' });
   }
 
-  await logIn(res, email);
+  await logIn(req, res, email);
   res.status(201).json({ user: await publicUser(user) });
 });
 
@@ -125,14 +128,23 @@ router.post('/login', loginLimiter, loginEmailLimiter, async (req, res) => {
   const user = await userStore.findUser(email);
 
   //bcrypt.compare runs either way, so both failure cases take the same time
-  const isMatch = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+  const hashChecked = user ? user.passwordHash : DUMMY_HASH;
+  const isMatch = await bcrypt.compare(password, hashChecked);
 
   if (!user || !isMatch) {
     return res.status(401).json(LOGIN_FAILED);
   }
 
+  //bcrypt is slow so the password could have been reset while it was running
+  //without this check the old password could start a session after the reset
+  const current = await userStore.findUser(email);
+  if (current?.passwordHash !== hashChecked) {
+    return res.status(401).json(LOGIN_FAILED);
+  }
+
   req.releaseEmailSlot?.(); //correct password so this attempt doesnt count towards the limit
-  await logIn(res, email);
+  req.releaseIpSlot?.();
+  await logIn(req, res, email);
   res.json({ user: await publicUser(user) });
 });
 

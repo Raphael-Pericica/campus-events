@@ -1,6 +1,7 @@
 //limits how many codes can be requested for a single email address no matter the ip address
 
-function emailLimit({ max, windowMs, message }) {
+//getEmail says where the email comes from, by default the request body
+function emailLimit({ max, windowMs, message, getEmail = (req) => req.body?.email }) {
 
   const hits = new Map();
 
@@ -15,7 +16,7 @@ function emailLimit({ max, windowMs, message }) {
 
   return (req, res, next) => {
     //lowercase and uppcase cases
-    const email = String(req.body?.email || '').trim().toLowerCase();
+    const email = String(getEmail(req) || '').trim().toLowerCase();
 
     //no email
     if (!email) return next();

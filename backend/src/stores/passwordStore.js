@@ -34,17 +34,17 @@ async function deleteResetCode(email) {
   resetCodes.delete(email);
 }
 
-//no users exist yet so everyone counts as having an account for now until we add mongodb
+//true if this email has an account
 async function userExists(email) {
   return Boolean(await userStore.findUser(email));
 }
 
-//save the new hashed password later i will use mongodb to do this
+//save the new hashed password
 async function updatePassword(email, passwordHash) {
   await userStore.setPasswordHash(email, passwordHash);
 }
 
-//get the hashed password only used for testing until login is built
+//get the hashed password, only the tests use this
 async function getPasswordHash(email) {
   const user = await userStore.findUser(email);
   return user?.passwordHash;

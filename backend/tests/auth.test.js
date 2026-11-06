@@ -23,6 +23,10 @@ beforeEach(() => {
   sendEmail = require('../src/utils/sendEmail');
 });
 
+afterEach(() => {
+  jest.restoreAllMocks(); //puts anything a test changed back
+});
+
 //an "agent" is like one browser it remembers cookies between requests
 //so after logging in the next request is sent with the session cookie
 function browser() {
@@ -70,9 +74,56 @@ describe('POST /register', () => {
   });
 });
 
+describe('POST /register limits', () => {
+  test('one device gets 50 sign up attempts every hour', async () => {
+    //bad emails so bcrypt doesnt run and the test stays fast
+    for (let i = 1; i <= 50; i++) {
+      const res = await request(app).post(REGISTER).send({ email: 'test@gmail.com', password: PASSWORD });
+      expect(res.status).toBe(400);
+    }
+    const res = await request(app).post(REGISTER).send({ email: 'test@gmail.com', password: PASSWORD });
+    expect(res.status).toBe(429);
+  });
+});
+
 describe('POST /login', () => {
   beforeEach(async () => {
     await request(app).post(REGISTER).send({ email: EMAIL, password: PASSWORD });
+  });
+
+  test('one device gets 100 login attempts every 15 minutes', async () => {
+    //missing passwords so bcrypt doesnt run and the test stays fast
+    for (let i = 1; i <= 100; i++) {
+      const res = await request(app).post(LOGIN).send({ email: EMAIL });
+      expect(res.status).toBe(400);
+    }
+    const res = await request(app).post(LOGIN).send({ email: EMAIL });
+    expect(res.status).toBe(429);
+  });
+
+  test('correct logins dont use up the device limit', async () => {
+    jest.spyOn(require('bcryptjs'), 'compare').mockResolvedValue(true); //skip bcrypt to stay fast
+    for (let i = 1; i <= 101; i++) {
+      const res = await request(app).post(LOGIN).send({ email: EMAIL, password: PASSWORD });
+      expect(res.status).toBe(200);
+    }
+  });
+
+  test('the old password cant start a session if a reset finishes during the check', async () => {
+    const bcrypt = require('bcryptjs');
+    const userStore = require('../src/stores/userStore');
+    const realCompare = bcrypt.compare;
+
+    //the password changes while bcrypt is still checking the old one
+    jest.spyOn(bcrypt, 'compare').mockImplementationOnce(async (password, hash) => {
+      const isMatch = await realCompare(password, hash);
+      await userStore.setPasswordHash(EMAIL, 'a-different-hash');
+      return isMatch;
+    });
+
+    const res = await request(app).post(LOGIN).send({ email: EMAIL, password: PASSWORD });
+    expect(res.status).toBe(401);
+    expect(setCookie(res)).not.toMatch(/session=/);
   });
 
   test('the right password logs in and sets the session cookie', async () => {
@@ -124,6 +175,39 @@ describe('POST /login', () => {
 describe('GET /me and POST /logout', () => {
   test('/me without logging in gives 401', async () => {
     const res = await request(app).get(ME);
+    expect(res.status).toBe(401);
+  });
+
+  test('a session stops working after 7 days', async () => {
+    const agent = browser();
+    await agent.post(REGISTER).send({ email: EMAIL, password: PASSWORD });
+
+    const now = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(now + 7 * 24 * 60 * 60 * 1000 + 1000);
+
+    const res = await agent.get(ME);
+    expect(res.status).toBe(401);
+  });
+
+  test('a badly encoded cookie gives 401 not a crash', async () => {
+    const me = await request(app).get(ME).set('Cookie', 'session=%');
+    expect(me.status).toBe(401);
+
+    const out = await request(app).post(LOGOUT).set('Cookie', 'session=%');
+    expect(out.status).toBe(200);
+  });
+
+  test('logging in again ends the session that browser had before', async () => {
+    const first = await request(app).post(REGISTER).send({ email: EMAIL, password: PASSWORD });
+    const oldCookie = first.headers['set-cookie'][0].split(';')[0];
+
+    const second = await request(app)
+      .post(LOGIN)
+      .set('Cookie', oldCookie)
+      .send({ email: EMAIL, password: PASSWORD });
+    expect(second.status).toBe(200);
+
+    const res = await request(app).get(ME).set('Cookie', oldCookie);
     expect(res.status).toBe(401);
   });
 

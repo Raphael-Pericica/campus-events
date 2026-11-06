@@ -68,13 +68,13 @@ Same setup as `emailVerification.test.js`:
 
 ## 2026-10-28: Current state
 
-**Status:** Sending codes and changing the password works. **Not connected to real user accounts yet.**  
+**Status:** Sending codes and changing the password works, using the accounts in `userStore`.  
 **Files:**
 
 |                 File                  |                         Job                         |
 |---------------------------------------|-----------------------------------------------------|
 | `backend/src/routes/passwordReset.js` | The `/forgot-password` and `/reset-password` routes |
-| `backend/src/stores/passwordStore.js` | Stores reset codes and password hashes (**in memory for now**) |
+| `backend/src/stores/passwordStore.js` | Stores reset codes (**in memory for now**) and uses `userStore` for accounts |
 | `backend/src/middleware/rateLimit.js` | Limits requests per IP address |
 | `backend/src/middleware/emailLimit.js`| Limits code emails per email address (across all IPs) |
 | `backend/src/utils/sendEmail.js` | Sends the email through Brevo, or prints it in the terminal if there are no SMTP settings |
@@ -203,19 +203,17 @@ You should get one `200` and one `400`.
 **Status:** To discuss at next team meeting  
 **Raised:** 2026-10-28
 
-### 1. Not connected to real accounts yet (most important)
-- `userExists` **always returns `true`**, so every `@mumail.ie` email gets a code.
-- New password hashes are kept in a `Map` in memory, so **they're wiped every time the server restarts**.
-- Nothing reads the saved password yet, because there's no login.
+### 1. Accounts are only in memory until we have a database (most important)
+- `userExists` and `updatePassword` now use the accounts in `userStore` (see `login.md`).
+- Accounts are kept in a `Map` in memory, so **they're wiped every time the server restarts**.
 
 Once we have a database:
 - `userExists` checks the users table
 - `updatePassword` writes the `password_hash` column
 - reset codes go in a table too (email, code_hash, expires_at, attempts, last_sent_at)
 
-### 2. Log the user out everywhere after a reset
-Once login and sessions exist, a password reset should end every existing session for that user.
-Otherwise someone who already stole a session stays logged in after the real user changes the password.
+### 2. ~~Log the user out everywhere after a reset~~ (done with login, see `login.md`)
+A password reset now ends every existing session for that user.
 
 ### 3. Needed before deploying: `trust proxy`
 Same as email verification: the rate limiters use `req.ip`, so behind a hosting proxy every user can
@@ -234,6 +232,6 @@ show up with the same IP. Fix: `app.set('trust proxy', 1)` in `app.js` when we d
 ### Questions for the meeting
 
 - [ ] Do we want a "your password was changed" email?
-- [ ] What should happen to existing sessions after a reset, once login exists?
+- [x] What should happen to existing sessions after a reset, once login exists? They all end.
 
 ### Decision
