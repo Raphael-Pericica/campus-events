@@ -5,6 +5,31 @@ Newest entries at the top.
 
 ---
 
+## 2026-11-06: Per-IP limits raised for campus Wi-Fi
+
+**Status:** Done  
+**Files changed:** `backend/src/routes/emailVerification.js`, `backend/tests/emailVerification.test.js`
+
+### What changed
+- Code emails per IP: **5 → 50** every 15 minutes.
+- Code checks per IP: **20 → 100** every 15 minutes.
+- `requireAuth` now runs **before** the IP limiters, so logged out requests get a `401` without using up the limit.
+
+### Why
+Everyone on campus Wi-Fi reaches the server from the same IP address. With 5 per IP, after 5 students
+asked for a code in 15 minutes, everyone else on campus was blocked. Each account still has its own
+limits (5 codes an hour, 60 seconds between codes, 5 guesses per code), so the IP limit only needs to stop floods.
+
+### New tests
+| Case | Expected |
+|---|---|
+| 6 students on the same IP ask for a code | All `200` |
+| 60 logged out `/send` requests, then a real one | `401`s, then `200` |
+| 51 students ask for a code from the same IP | First 50 work, 51st gets `429` |
+| 30 logged out `/confirm` requests, then the right code | `401`s, then `200` |
+
+---
+
 ## 2026-10-25: Automated tests added
 
 **Status:** Done  
@@ -123,8 +148,8 @@ Needs the session cookie. Body: `{ "code": "123456" }`
 | Code lifetime | 10 minutes |
 | Wrong guesses per code | 5, then the code is deleted |
 | Resend cooldown | 60 seconds per email |
-| Code emails per IP | 5 every 15 minutes |
-| Code checks per IP | 20 every 15 minutes |
+| Code emails per IP | 50 every 15 minutes |
+| Code checks per IP | 100 every 15 minutes |
 | Code emails per email address | 5 per hour (from any IP) |
 
 A request that didn't actually send an email (already verified, cooldown, send failed)
@@ -140,8 +165,8 @@ A request that didn't actually send an email (already verified, cooldown, send f
 - **The attempt is used up before checking the code** (`useAttempt` in the store), so two
   requests at the same time can't both get past the 5-attempt limit.
 - **Limits per IP and per email.** The per-IP limit stops one person spamming lots of emails. The per-email
-  limit stops someone with many IPs spamming one person. Both also protect the Brevo limit of
-  300 emails a day.
+  limit stops someone with many IPs spamming one person. Neither protects the Brevo limit of
+  300 emails a day on its own (see "To discuss" in `login.md`).
 - **If sending fails, the old code is restored** (if there was one), so it still works.
 - **Store functions are `async` already**, so switching to a database later won't change the routes.
 

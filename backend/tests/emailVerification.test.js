@@ -139,18 +139,55 @@ describe('POST /send', () => {
     expect(res.body.error).toMatch(/already verified/);
   });
 
-  test('one device can only ask for 5 codes every 15 minutes', async () => {
+  test('more than 5 students on the same Wi-Fi can all get a code', async () => {
     for (let i = 1; i <= 6; i++) {
       const student = request.agent(app);
       await student.post(REGISTER).send({ email: `student${i}@mumail.ie`, password: PASSWORD });
 
       const res = await student.post(SEND);
-      expect(res.status).toBe(i <= 5 ? 200 : 429);
+      expect(res.status).toBe(200);
     }
   });
+
+  test('logged out requests dont use up the per device limit', async () => {
+    for (let i = 1; i <= 60; i++) {
+      const res = await request(app).post(SEND);
+      expect(res.status).toBe(401);
+    }
+    const res = await agent.post(SEND);
+    expect(res.status).toBe(200);
+  });
+
+  test('one device can only ask for 50 codes every 15 minutes', async () => {
+    app.set('trust proxy', true); //only in tests, lets X-Forwarded-For set req.ip
+    for (let i = 1; i <= 51; i++) {
+      const student = request.agent(app);
+      //each student signs up from a different ip so the sign up limit doesnt get in the way
+      await student
+        .post(REGISTER)
+        .set('X-Forwarded-For', `10.1.0.${i}`)
+        .send({ email: `student${i}@mumail.ie`, password: PASSWORD });
+
+      //but they all ask for their code from the same ip like on campus wifi
+      const res = await student.post(SEND).set('X-Forwarded-For', '10.9.9.9');
+      expect(res.status).toBe(i <= 50 ? 200 : 429);
+    }
+  }, 30000); //51 sign ups all hash a password so it needs longer than the normal 5 secs
 });
 
 describe('POST /confirm', () => {
+
+  test('logged out requests dont use up the per device limit', async () => {
+    await agent.post(SEND);
+    const code = lastCode();
+
+    for (let i = 1; i <= 30; i++) {
+      const res = await request(app).post(CONFIRM).send({ code: '000000' });
+      expect(res.status).toBe(401);
+    }
+    const res = await agent.post(CONFIRM).send({ code });
+    expect(res.status).toBe(200);
+  });
 
   test('you have to be logged in', async () => {
     await agent.post(SEND);

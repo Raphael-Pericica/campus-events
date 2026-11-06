@@ -13,17 +13,19 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000; //codes last 10 minutes max
 const RESEND_COOLDOWN_MS = 60 * 1000; //wait 60 seconds before sending another
 const MAX_ATTEMPTS = 5; //wrong guesses allowed per code
 
-//max 5 code emails per ip every 15 mins, stops one person spamming lots of different emails
-//(also protects our brevo limit of 300 emails a day)
+//max 50 code emails per ip every 15 mins, stops one person spamming lots of different emails
+//was 5 but everyone on campus wifi shows up as the same ip so after 5 students everyone else got blocked
+//each account still has its own limit (5 codes an hour, 60 secs apart) so this is just to stop floods
 const sendLimiter = rateLimit({
-  max: 5,
+  max: 50,
   windowMs: 15 * 60 * 1000,
   message: 'Too many code requests from this device.',
 });
 
-//max 20 code checks per ip every 15 mins, stops someone guessing codes across lots of emails
+//max 100 code checks per ip every 15 mins, stops someone guessing codes across lots of emails
+//was 20, raised for the same campus wifi reason, each code still only gets 5 guesses anyway
 const confirmLimiter = rateLimit({
-  max: 20,
+  max: 100,
   windowMs: 15 * 60 * 1000,
   message: 'Too many attempts from this device.',
 });
@@ -44,7 +46,8 @@ function hashCode(code) {
 }
 
 
-router.post('/send', sendLimiter, requireAuth, emailLimiter, async (req, res) => {
+//requireAuth first so logged out requests get turned away and dont use up the ip limit
+router.post('/send', requireAuth, sendLimiter, emailLimiter, async (req, res) => {
   const email = req.user.email; //register already checked its a mumail address
 
   if (await store.isVerified(email)) {
@@ -94,7 +97,7 @@ router.post('/send', sendLimiter, requireAuth, emailLimiter, async (req, res) =>
 });
 
 
-router.post('/confirm', confirmLimiter, requireAuth, async (req, res) => {
+router.post('/confirm', requireAuth, confirmLimiter, async (req, res) => {
   const email = req.user.email;
   const code = String(req.body?.code || '').trim();
 
