@@ -4,6 +4,7 @@ const store = require('../stores/verificationStore');  //my own file
 const sendEmail = require('../utils/sendEmail');  //my own file aswell
 const rateLimit = require('../middleware/rateLimit'); //limits requests per ip address
 const emailLimit = require('../middleware/emailLimit'); // per-email cap on code requests
+const { requireAuth } = require('../middleware/requireAuth'); //you verify the account you are logged in to
 const { verificationEmail } = require('../utils/emailTemplates'); //the nice looking email
 
 const router = express.Router(); //its a mini app that holds a group of routes
@@ -12,17 +13,19 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000; //codes last 10 minutes max
 const RESEND_COOLDOWN_MS = 60 * 1000; //wait 60 seconds before sending another
 const MAX_ATTEMPTS = 5; //wrong guesses allowed per code
 
-//max 5 code emails per ip every 15 mins, stops one person spamming lots of different emails
-//(also protects our brevo limit of 300 emails a day)
+//max 50 code emails per ip every 15 mins, stops one person spamming lots of different emails
+//was 5 but everyone on campus wifi shows up as the same ip so after 5 students everyone else got blocked
+//each account still has its own limit (5 codes an hour, 60 secs apart) so this is just to stop floods
 const sendLimiter = rateLimit({
-  max: 5,
+  max: 50,
   windowMs: 15 * 60 * 1000,
   message: 'Too many code requests from this device.',
 });
 
-//max 20 code checks per ip every 15 mins, stops someone guessing codes across lots of emails
+//max 100 code checks per ip every 15 mins, stops someone guessing codes across lots of emails
+//was 20, raised for the same campus wifi reason, each code still only gets 5 guesses anyway
 const confirmLimiter = rateLimit({
-  max: 20,
+  max: 100,
   windowMs: 15 * 60 * 1000,
   message: 'Too many attempts from this device.',
 });
@@ -33,29 +36,19 @@ const emailLimiter = emailLimit({
   max: 5,
   windowMs: 60 * 60 * 1000,
   message: 'Too many codes requested for this email.',
+
+  getEmail: (req) => req.user.email, //the logged in account not whatever is in the body
 });
-
-//only maynooth student emails e.g. it looks for mumail in specific
-const MUMAIL_REGEX = /^[^\s@]+@mumail\.ie$/;
-
-//allow for upper and lower case 
-function cleanEmail(email) {
-  return String(email || '').trim().toLowerCase();
-}
 
 //stores and makes a fingerprint of the code using the sha256 machine
 function hashCode(code) {
   return crypto.createHash('sha256').update(code).digest('hex');
 }
 
-//POST, create email and send it
-router.post('/send', sendLimiter, emailLimiter, async (req, res) => {
-  const email = cleanEmail(req.body?.email);
 
-  if (!MUMAIL_REGEX.test(email)) {
-    req.releaseEmailSlot?.();
-    return res.status(400).json({ error: 'Please use your @mumail.ie email address' });
-  }
+//requireAuth first so logged out requests get turned away and dont use up the ip limit
+router.post('/send', requireAuth, sendLimiter, emailLimiter, async (req, res) => {
+  const email = req.user.email; //register already checked its a mumail address
 
   if (await store.isVerified(email)) {
     req.releaseEmailSlot?.();
@@ -103,13 +96,13 @@ router.post('/send', sendLimiter, emailLimiter, async (req, res) => {
   res.json({ message: 'Verification code sent' });
 });
 
-//POST confirm just check what code they typed in
-router.post('/confirm', confirmLimiter, async (req, res) => {
-  const email = cleanEmail(req.body?.email);
+
+router.post('/confirm', requireAuth, confirmLimiter, async (req, res) => {
+  const email = req.user.email;
   const code = String(req.body?.code || '').trim();
 
-  if (!MUMAIL_REGEX.test(email) || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ error: 'Please provide your email and the 6-digit code' });
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Please provide the 6-digit code' });
   }
 
   const record = await store.getCode(email);

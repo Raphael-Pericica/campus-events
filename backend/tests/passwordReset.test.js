@@ -18,11 +18,15 @@ let store;
 
 //the store and rate limiters keep their data in memory, so load a fresh app for every test
 //otherwise one test would use up the limits for the next one
-beforeEach(() => {
+beforeEach(async () => {
   jest.resetModules();
   app = require('../src/app');
   sendEmail = require('../src/utils/sendEmail');
   store = require('../src/stores/passwordStore');
+
+    //reset codes only go to real accounts so the tests need one to exist
+    const userStore = require('../src/stores/userStore');
+    await userStore.createUser({ email: EMAIL, passwordHash: 'not-a-real-hash' });
 });
 
 afterEach(() => {

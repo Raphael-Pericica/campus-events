@@ -19,6 +19,9 @@ app.use('/api/auth/verify-email', require('./routes/emailVerification'));
 //password reset routes (forgot password + reset password)
 app.use('/api/auth', require('./routes/passwordReset'));
 
+// account routes (register, login, logout, me)
+app.use('/api/auth', require('./routes/auth'));
+
 app.use('/api/opportunities', opportunitiesRouter);
 // ---- add new routes ABOVE this line ----
 app.use(express.static(path.join(__dirname, '../public')));

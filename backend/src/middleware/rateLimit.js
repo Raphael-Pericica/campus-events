@@ -28,6 +28,15 @@ function rateLimit({ max, windowMs, message }) {
 
     entry.count += 1;
 
+    //the route calls this if the request shouldnt count, like a correct login
+    //can only give it back once
+    let released = false;
+    req.releaseIpSlot = () => {
+      if (released) return;
+      released = true;
+      entry.count -= 1;
+    };
+
     //too many requests so block it and tell them how long to wait
     if (entry.count > max) {
       const secondsLeft = Math.ceil((windowMs - (now - entry.windowStart)) / 1000);
