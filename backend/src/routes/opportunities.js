@@ -3,9 +3,9 @@ const express = require('express');
 const router = express.Router();
 
 const opportunities = [
-    { id: 1, title: "Computer Science Tutor", category: "Campus Job" },
-    { id: 2, title: "Lab Demonstrator", category: "Campus Job" },
-    { id: 3, title: "Software Developer Intern", category: "Internship" }
+    { id: 1, title: "Computer Science Tutor", category: "Campus Job", closingDate: null },
+    { id: 2, title: "Lab Demonstrator", category: "Campus Job", closingDate: null },
+    { id: 3, title: "Software Developer Intern", category: "Internship", closingDate: null }
 ];
 
 // turns a search value from the URL into lowercase text, or null if it isn't usable

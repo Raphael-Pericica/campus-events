@@ -208,6 +208,31 @@ npm install
 
 ---
 
+## Backend review fixes (2026-11-07)
+
+**Files changed:** `backend/src/routes/opportunities.js`, `backend/tests/opportunities.test.js`
+
+### What changed
+- The built-in opportunities now have `closingDate: null`, so every opportunity
+  the API returns has the same fields.
+
+### New tests
+| Case | Expected |
+|---|---|
+| Built-in opportunities | `closingDate` is `null` |
+| Sorting with undated opportunities, `asc` and `desc` | Dated opportunity first |
+| Create with date `11/12/2026` | `400` |
+| Create with a blank date | `400` |
+| Create with no date | `201`, `closingDate` is `null` |
+| Update with `closingDate: null` | `200`, date cleared |
+| Update with date `2026-02-30` | `400`, nothing changes |
+
+### Decisions
+- A blank closing date (`""`) is rejected. Use `null` or leave it out for no date.
+- Past closing dates and invalid `order` values are still accepted, pending a team decision.
+
+---
+
 ## 5. Implementation Notes
 
 These enhancements extend the existing MUHub prototype. Opportunity closing
