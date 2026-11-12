@@ -6,9 +6,12 @@ async function loadOpportunities() {
     const message = document.getElementById("message");
 
     jobsList.replaceChildren();
+    message.textContent = ""; // clear "No opportunities available." from an earlier load
 
     try {
-        const response = await fetch("/api/opportunities");
+        // sort by closing date, jobs with no date go last
+        const sortOrder = document.getElementById("sortOrder").value;
+        const response = await fetch(`/api/opportunities?sort=closingDate&order=${sortOrder}`);
 
         if (!response.ok) {
             throw new Error("Could not load opportunities.");
@@ -32,6 +35,13 @@ async function loadOpportunities() {
             const category = document.createElement("p");
             category.textContent = job.category;
 
+            // closing date, or a note if there isn't one
+            const closingDate = document.createElement("p");
+            closingDate.className = "closing-date";
+            closingDate.textContent = job.closingDate
+                ? `Closes: ${new Date(`${job.closingDate}T00:00:00`).toLocaleDateString()}`
+                : "Closing date not specified";
+
             // edit button
             const editButton = document.createElement("button");
             editButton.textContent = "Edit";
@@ -51,6 +61,7 @@ async function loadOpportunities() {
 
             div.appendChild(title);
             div.appendChild(category);
+            div.appendChild(closingDate);
             div.appendChild(editButton);
             div.appendChild(deleteButton);
 
@@ -75,6 +86,7 @@ document.getElementById("jobForm")
         const requirements = document.getElementById("requirements").value;
         const location = document.getElementById("location").value;
         const applicationLink = document.getElementById("applicationLink").value;
+        const closingDate = document.getElementById("closingDate").value;
 
         try {
             const response = await fetch("/api/opportunities", {
@@ -90,7 +102,8 @@ document.getElementById("jobForm")
                     description: description,
                     requirements: requirements,
                     location: location,
-                    applicationLink: applicationLink
+                    applicationLink: applicationLink,
+                    closingDate: closingDate
                 })
             });
 
@@ -112,34 +125,36 @@ document.getElementById("jobForm")
     });
 
 
-	
-	function editOpportunity(job) {
+function editOpportunity(job) {
 
-	    // remember which opportunity we are editing
-	    editingJobId = job.id;
+    // remember which opportunity we are editing
+    editingJobId = job.id;
 
-	    // fill the edit form with the current details
-	    document.getElementById("editTitle").value = job.title;
-	    document.getElementById("editCategory").value = job.category;
-	    document.getElementById("editDescription").value =
-	        job.description || "";
+    // fill the edit form with the current details
+    document.getElementById("editTitle").value = job.title;
+    document.getElementById("editCategory").value = job.category;
+    document.getElementById("editDescription").value =
+        job.description || "";
 
-	    document.getElementById("editRequirements").value =
-	        job.requirements || "";
+    document.getElementById("editRequirements").value =
+        job.requirements || "";
 
-	    document.getElementById("editLocation").value =
-	        job.location || "";
+    document.getElementById("editLocation").value =
+        job.location || "";
 
-	    document.getElementById("editApplicationLink").value =
-	        job.applicationLink || "";
+    document.getElementById("editApplicationLink").value =
+        job.applicationLink || "";
 
-	    // show the edit form
-	    document.getElementById("editSection").hidden = false;
+    document.getElementById("editClosingDate").value =
+        job.closingDate || "";
 
-	    document.getElementById("editSection").scrollIntoView({
-	        behavior: "smooth"
-	    });
-	}
+    // show the edit form
+    document.getElementById("editSection").hidden = false;
+
+    document.getElementById("editSection").scrollIntoView({
+        behavior: "smooth"
+    });
+}
 
 
 // delete an opportunity
@@ -188,7 +203,9 @@ document.getElementById("editForm")
             description: document.getElementById("editDescription").value.trim(),
             requirements: document.getElementById("editRequirements").value.trim(),
             location: document.getElementById("editLocation").value.trim(),
-            applicationLink: document.getElementById("editApplicationLink").value.trim()
+            applicationLink: document.getElementById("editApplicationLink").value.trim(),
+            // an empty date box means "no closing date"
+            closingDate: document.getElementById("editClosingDate").value || null
         };
 
         try {
@@ -230,6 +247,10 @@ document.getElementById("cancelEdit")
         editingJobId = null;
     });
 
+
+// reload straight away when the sort order changes
+document.getElementById("sortOrder")
+    .addEventListener("change", loadOpportunities);
 
 // load opportunities when page opens
 loadOpportunities();

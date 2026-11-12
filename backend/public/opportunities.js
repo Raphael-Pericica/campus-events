@@ -14,6 +14,10 @@ async function searchOpportunities() {
         params.append("category", category);
     }
 
+    // sort by closing date, jobs with no date go last
+    params.append("sort", "closingDate");
+    params.append("order", document.getElementById("sortOrder").value);
+
     const jobsList = document.getElementById("jobs");
     const message = document.getElementById("message");
 
@@ -48,62 +52,70 @@ async function searchOpportunities() {
             categoryElement.className = "category";
             categoryElement.textContent = job.category;
 
-			
-			div.appendChild(titleElement);
-			div.appendChild(categoryElement);
 
-			// create a dropdown for the job details
-			const details = document.createElement("details");
+            // closing date, or a note if there isn't one
+            const closingDate = document.createElement("p");
+            closingDate.className = "closing-date";
+            closingDate.textContent = job.closingDate
+                ? `Closes: ${new Date(`${job.closingDate}T00:00:00`).toLocaleDateString()}`
+                : "Closing date not specified";
 
-			const summary = document.createElement("summary");
-			summary.textContent = "Show Details";
+            div.appendChild(titleElement);
+            div.appendChild(categoryElement);
+            div.appendChild(closingDate);
 
-			details.appendChild(summary);
+            // create a dropdown for the job details
+            const details = document.createElement("details");
 
-			// show job description
-			const description = document.createElement("p");
-			description.textContent =
-			    "Description: " + (job.description || "Not provided");
+            const summary = document.createElement("summary");
+            summary.textContent = "Show Details";
 
-			details.appendChild(description);
+            details.appendChild(summary);
 
-			// show requirements
-			const requirements = document.createElement("p");
-			requirements.textContent =
-			    "Requirements: " + (job.requirements || "Not provided");
+            // show job description
+            const description = document.createElement("p");
+            description.textContent =
+                "Description: " + (job.description || "Not provided");
 
-			details.appendChild(requirements);
+            details.appendChild(description);
 
-			// show location
-			const location = document.createElement("p");
-			location.textContent =
-			    "Location: " + (job.location || "Not provided");
+            // show requirements
+            const requirements = document.createElement("p");
+            requirements.textContent =
+                "Requirements: " + (job.requirements || "Not provided");
 
-			details.appendChild(location);
+            details.appendChild(requirements);
 
-			// show application link if available
-			if (job.applicationLink) {
-			    try {
-			        const url = new URL(job.applicationLink);
+            // show location
+            const location = document.createElement("p");
+            location.textContent =
+                "Location: " + (job.location || "Not provided");
 
-			        if (url.protocol === "https:" || url.protocol === "http:") {
-			            const apply = document.createElement("a");
+            details.appendChild(location);
 
-			            apply.textContent = "Apply Now";
-			            apply.href = url.href;
-			            apply.target = "_blank";
-			            apply.rel = "noopener noreferrer";
-			            apply.className = "apply-button";
+            // show application link if available
+            if (job.applicationLink) {
+                try {
+                    const url = new URL(job.applicationLink);
 
-			            details.appendChild(apply);
-			        }
-			    } catch {
-			        // ignore invalid application links
-			    }
-			}
+                    if (url.protocol === "https:" || url.protocol === "http:") {
+                        const apply = document.createElement("a");
 
-			div.appendChild(details);
-			jobsList.appendChild(div);
+                        apply.textContent = "Apply Now";
+                        apply.href = url.href;
+                        apply.target = "_blank";
+                        apply.rel = "noopener noreferrer";
+                        apply.className = "apply-button";
+
+                        details.appendChild(apply);
+                    }
+                } catch {
+                    // ignore invalid application links
+                }
+            }
+
+            div.appendChild(details);
+            jobsList.appendChild(div);
 
         }
 
@@ -114,6 +126,10 @@ async function searchOpportunities() {
 
 document.getElementById("filterButton")
     .addEventListener("click", searchOpportunities);
+
+// reload straight away when the sort order changes
+document.getElementById("sortOrder")
+    .addEventListener("change", searchOpportunities);
 
 // automatically show opportunities when the page opens
 searchOpportunities();

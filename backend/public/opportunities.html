@@ -64,13 +64,83 @@
         #message {
             color: #b42318;
         }
+
+        /* header with the dark mode button on the right */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            background: #006b7a;
+            color: white;
+        }
+
+        .closing-date {
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        /* dark mode (same colours as Nicholas's original page) */
+        body.dark-mode {
+            background: #1e1e1e;
+            color: #f1f1f1;
+        }
+
+        body.dark-mode h1,
+        body.dark-mode .job-card h3 {
+            color: #66c7d4;
+        }
+
+        body.dark-mode .job-card,
+        body.dark-mode .form-box,
+        body.dark-mode .filters {
+            background: #2d2d2d;
+            border-color: #555;
+        }
+
+        body.dark-mode .category,
+        body.dark-mode .closing-date {
+            color: #c5c5c5;
+        }
+
+        body.dark-mode input,
+        body.dark-mode select,
+        body.dark-mode textarea {
+            background: #3a3a3a;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode button:not(.theme-toggle):not(.delete-button) {
+            background: #444;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode .theme-toggle {
+            background: #66c7d4;
+            color: #1e1e1e;
+        }
+
+        body.dark-mode a {
+            color: #66c7d4;
+        }
+
+        body.dark-mode #message {
+            color: #ff8a80;
+        }
     </style>
 </head>
 
 <body>
 
-    <h1>MUHub Opportunities</h1>
-  
+    <div class="page-header">
+        <h1>MUHub Opportunities</h1>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
+    </div>
 
     <h2>Find an Opportunity</h2>
 
@@ -88,6 +158,14 @@
             <option value="Internship">Internship</option>
         </select>
 
+        <label for="sortOrder">
+            Sort by closing date:
+            <select id="sortOrder">
+                <option value="asc">Earliest closing</option>
+                <option value="desc">Latest closing</option>
+            </select>
+        </label>
+
         <button id="filterButton">Search</button>
 
     </div>
@@ -98,6 +176,7 @@
 
     <div id="jobs"></div>
 
+    <script src="theme.js"></script>
     <script src="opportunities.js"></script>
 
 </body>
