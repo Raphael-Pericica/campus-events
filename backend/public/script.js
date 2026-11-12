@@ -1,105 +1,236 @@
+let editingJobId = null;
+ // load all opportunities
+async function loadOpportunities() {
 
-const api = '/api/opportunities';
+    const jobsList = document.getElementById("jobs");
+    const message = document.getElementById("message");
 
-// retrieve all opportunities
-async function loadJobs() {
+    jobsList.replaceChildren();
+
     try {
-        const response = await fetch(api);
-        if (!response.ok) throw new Error('Could not load jobs');
+        const response = await fetch("/api/opportunities");
 
-        const opportunities = await response.json();
-        const container = document.getElementById('jobs');
+        if (!response.ok) {
+            throw new Error("Could not load opportunities.");
+        }
 
-        container.replaceChildren();
+        const jobs = await response.json();
 
-        opportunities.forEach(job => {
-            const card = document.createElement('div');
-            card.className = 'job';
+        if (jobs.length === 0) {
+            message.textContent = "No opportunities available.";
+            return;
+        }
 
-            const title = document.createElement('h3');
+        for (const job of jobs) {
+
+            const div = document.createElement("div");
+            div.className = "job-card";
+
+            const title = document.createElement("h3");
             title.textContent = job.title;
 
-            const category = document.createElement('p');
+            const category = document.createElement("p");
             category.textContent = job.category;
 
-            const editButton = document.createElement('button');
-            editButton.textContent = 'Edit';
-            editButton.addEventListener('click', () => editJob(job));
+            // edit button
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
 
-            const deleteButton = document.createElement('button');
-            deleteButton.textContent = 'Delete';
-            deleteButton.className = 'delete';
-            deleteButton.addEventListener('click', () => deleteJob(job.id));
+            editButton.addEventListener("click", () => {
+                editOpportunity(job);
+            });
 
-            card.append(title, category, editButton, deleteButton);
-            container.appendChild(card);
+            // delete button
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", () => {
+                deleteOpportunity(job.id);
+            });
+
+            div.appendChild(title);
+            div.appendChild(category);
+            div.appendChild(editButton);
+            div.appendChild(deleteButton);
+
+            jobsList.appendChild(div);
+        }
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+
+// create a new opportunity
+document.getElementById("jobForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const title = document.getElementById("title").value;
+        const category = document.getElementById("category").value;
+        const description = document.getElementById("description").value;
+        const requirements = document.getElementById("requirements").value;
+        const location = document.getElementById("location").value;
+        const applicationLink = document.getElementById("applicationLink").value;
+
+        try {
+            const response = await fetch("/api/opportunities", {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    title: title,
+                    category: category,
+                    description: description,
+                    requirements: requirements,
+                    location: location,
+                    applicationLink: applicationLink
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Could not add opportunity.");
+            }
+
+            document.getElementById("message").textContent =
+                "Opportunity added successfully!";
+
+            document.getElementById("jobForm").reset();
+
+            await loadOpportunities();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+
+	
+	function editOpportunity(job) {
+
+	    // remember which opportunity we are editing
+	    editingJobId = job.id;
+
+	    // fill the edit form with the current details
+	    document.getElementById("editTitle").value = job.title;
+	    document.getElementById("editCategory").value = job.category;
+	    document.getElementById("editDescription").value =
+	        job.description || "";
+
+	    document.getElementById("editRequirements").value =
+	        job.requirements || "";
+
+	    document.getElementById("editLocation").value =
+	        job.location || "";
+
+	    document.getElementById("editApplicationLink").value =
+	        job.applicationLink || "";
+
+	    // show the edit form
+	    document.getElementById("editSection").hidden = false;
+
+	    document.getElementById("editSection").scrollIntoView({
+	        behavior: "smooth"
+	    });
+	}
+
+
+// delete an opportunity
+async function deleteOpportunity(id) {
+
+    const confirmed = confirm(
+        "Are you sure you want to delete this opportunity?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/opportunities/" + id, {
+            method: "DELETE"
         });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || "Could not delete opportunity.");
+        }
+
+        document.getElementById("message").textContent =
+            "Opportunity deleted successfully!";
+
+        await loadOpportunities();
+
     } catch (error) {
         alert(error.message);
     }
 }
 
-// create a new opportunity
-document.getElementById('jobForm').addEventListener('submit', async (event) => {
-    event.preventDefault();
 
-    const title = document.getElementById('title').value;
-    const category = document.getElementById('category').value;
+// save the edited opportunity
+document.getElementById("editForm")
+    .addEventListener("submit", async function(event) {
 
-    const response = await fetch(api, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, category })
+        event.preventDefault();
+
+        if (editingJobId === null) return;
+
+        const updatedJob = {
+            title: document.getElementById("editTitle").value.trim(),
+            category: document.getElementById("editCategory").value,
+            description: document.getElementById("editDescription").value.trim(),
+            requirements: document.getElementById("editRequirements").value.trim(),
+            location: document.getElementById("editLocation").value.trim(),
+            applicationLink: document.getElementById("editApplicationLink").value.trim()
+        };
+
+        try {
+            const response = await fetch(
+                "/api/opportunities/" + editingJobId,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(updatedJob)
+                }
+            );
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Could not update opportunity.");
+            }
+
+            document.getElementById("message").textContent =
+                "Opportunity updated successfully!";
+
+            // close the edit form
+            document.getElementById("editSection").hidden = true;
+            editingJobId = null;
+
+            await loadOpportunities();
+
+        } catch (error) {
+            alert(error.message);
+        }
     });
 
-    if (!response.ok) {
-        alert('Could not add opportunity');
-        return;
-    }
+// cancel editing without saving
+document.getElementById("cancelEdit")
+    .addEventListener("click", function() {
 
-    document.getElementById('jobForm').reset();
-    await loadJobs();
-});
-
-// delete an opportunity
-async function deleteJob(id) {
-    if (!confirm('Delete this opportunity?')) return;
-
-    const response = await fetch(`${api}/${id}`, {
-        method: 'DELETE'
+        document.getElementById("editSection").hidden = true;
+        editingJobId = null;
     });
 
-    if (!response.ok) {
-        alert('Could not delete opportunity');
-        return;
-    }
 
-    await loadJobs();
-}
+// load opportunities when page opens
+loadOpportunities();
 
-// update an opportunity
-async function editJob(job) {
-    const title = prompt('Enter new job title:', job.title);
-
-    if (title === null) return;
-    if (!title.trim()) {
-        alert('Title cannot be empty');
-        return;
-    }
-
-    const response = await fetch(`${api}/${job.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() })
-    });
-
-    if (!response.ok) {
-        alert('Could not update opportunity');
-        return;
-    }
-
-    await loadJobs();
-}
-
-// load opportunities when the page opens
-loadJobs();

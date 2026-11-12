@@ -1,45 +1,101 @@
-const express = require('express');
 
+const express = require('express');
 const router = express.Router();
 
 const opportunities = [
-    { id: 1, title: "Computer Science Tutor", category: "Campus Job" },
-    { id: 2, title: "Lab Demonstrator", category: "Campus Job" },
-    { id: 3, title: "Software Developer Intern", category: "Internship" }
+    {
+        id: 1,
+        title: "Computer Science Tutor",
+        category: "Campus Job",
+        description: "Help students understand programming concepts.",
+        requirements: "Good knowledge of programming.",
+        location: "Maynooth University",
+        applicationLink: ""
+    },
+    {
+        id: 2,
+        title: "Lab Demonstrator",
+        category: "Campus Job",
+        description: "Assist students during computer science labs.",
+        requirements: "Experience with Java or Python.",
+        location: "Maynooth University",
+        applicationLink: ""
+    },
+    {
+        id: 3,
+        title: "Software Developer Intern",
+        category: "Internship",
+        description: "Help develop and test software applications.",
+        requirements: "Basic programming and problem-solving skills.",
+        location: "Maynooth, Co. Kildare",
+        applicationLink: ""
+    }
 ];
 
-// turns a search value from the URL into lowercase text, or null if it isn't usable
-// (?category=a&category=b gives an array instead of text, which used to crash .toLowerCase())
+// convert search text to lowercase
 function searchText(value) {
-    return typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : null;
+    return typeof value === 'string' && value.trim()
+        ? value.trim().toLowerCase()
+        : null;
 }
 
-// a title or category has to be actual text, not empty, just spaces, or a number/object
+// check that a value is non-empty text
 function isText(value) {
     return typeof value === 'string' && value.trim() !== '';
 }
 
+// check that optional fields contain text
+function validText(value) {
+    return value === undefined || typeof value === 'string';
+}
+
+// check that an application link is valid
+function validLink(link) {
+    if (link === undefined || link === "") {
+        return true;
+    }
+
+    if (typeof link !== "string") {
+        return false;
+    }
+
+    try {
+        const url = new URL(link);
+
+        return url.protocol === "https:" ||
+               url.protocol === "http:";
+    } catch {
+        return false;
+    }
+}
+
+// GET - view and filter opportunities
 router.get('/', (req, res) => {
 
     const category = searchText(req.query.category);
     const title = searchText(req.query.title);
     const id = req.query.id;
 
-    // every filter that was given has to match, so they can be combined
-    // e.g. ?category=campus&title=tutor
     const filtered = opportunities.filter(job =>
         (!category || job.category.toLowerCase().includes(category)) &&
         (!title || job.title.toLowerCase().includes(title)) &&
         (!id || job.id === Number(id))
     );
 
-    res.status(200).json(filtered);
-
+    return res.status(200).json(filtered);
 });
 
+// POST - create an opportunity
 router.post('/', (req, res) => {
 
-    const { title, category } = req.body || {}; // || {} so a request with no body doesnt crash
+    const {
+        title,
+        category,
+        description,
+        requirements,
+        location,
+        applicationLink
+    } = req.body || {};
 
     if (!isText(title) || !isText(category)) {
         return res.status(400).json({
@@ -47,18 +103,34 @@ router.post('/', (req, res) => {
         });
     }
 
+    if (![description, requirements, location, applicationLink].every(validText)) {
+        return res.status(400).json({
+            error: "Job details must be text"
+        });
+    }
+
+    if (!validLink(applicationLink)) {
+        return res.status(400).json({
+            error: "Application link must be a valid HTTP or HTTPS URL"
+        });
+    }
+
     const newJob = {
         id: Math.max(0, ...opportunities.map(job => job.id)) + 1,
         title: title.trim(),
-        category: category.trim()
+        category: category.trim(),
+        description: (description || "").trim(),
+        requirements: (requirements || "").trim(),
+        location: (location || "").trim(),
+        applicationLink: (applicationLink || "").trim()
     };
 
     opportunities.push(newJob);
 
     return res.status(201).json(newJob);
-
 });
 
+// DELETE - remove an opportunity
 router.delete('/:id', (req, res) => {
 
     const id = Number(req.params.id);
@@ -78,9 +150,9 @@ router.delete('/:id', (req, res) => {
     return res.status(200).json({
         message: "Opportunity deleted"
     });
-
 });
 
+// PATCH - update an existing opportunity
 router.patch('/:id', (req, res) => {
 
     const id = Number(req.params.id);
@@ -95,21 +167,42 @@ router.patch('/:id', (req, res) => {
         });
     }
 
-    const { title, category } = req.body || {}; // || {} so a request with no body doesnt crash
+    const {
+        title,
+        category,
+        description,
+        requirements,
+        location,
+        applicationLink
+    } = req.body || {};
 
-    // check everything before changing anything, so a bad request doesn't half update the job
+    // validate title and category before updating
     if (title !== undefined && !isText(title)) {
         return res.status(400).json({
-            error: "Title cannot be empty"
+            error: "Title must be text"
         });
     }
 
     if (category !== undefined && !isText(category)) {
         return res.status(400).json({
-            error: "Category cannot be empty"
+            error: "Category must be text"
         });
     }
 
+    // validate the additional job details
+    if (![description, requirements, location, applicationLink].every(validText)) {
+        return res.status(400).json({
+            error: "Job details must be text"
+        });
+    }
+
+    if (!validLink(applicationLink)) {
+        return res.status(400).json({
+            error: "Application link must be a valid HTTP or HTTPS URL"
+        });
+    }
+
+    // update only the fields provided
     if (title !== undefined) {
         job.title = title.trim();
     }
@@ -118,8 +211,23 @@ router.patch('/:id', (req, res) => {
         job.category = category.trim();
     }
 
-    return res.status(200).json(job);
+    if (description !== undefined) {
+        job.description = description.trim();
+    }
 
+    if (requirements !== undefined) {
+        job.requirements = requirements.trim();
+    }
+
+    if (location !== undefined) {
+        job.location = location.trim();
+    }
+
+    if (applicationLink !== undefined) {
+        job.applicationLink = applicationLink.trim();
+    }
+
+    return res.status(200).json(job);
 });
 
 module.exports = router;
