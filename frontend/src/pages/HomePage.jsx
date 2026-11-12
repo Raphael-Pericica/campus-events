@@ -36,8 +36,9 @@ const MOCK_EVENTS =[
 export default function HomePage (){
     const[searchTerm, setSearchTerm]=useState('');//store user input from search bar
     const[selectedCategory, setSelectedCategory]=useState('All');// to track which filter button is choosen
+    const [user, setUser] = useState(null);// stores the logged in users data
 
-    const categories = ['All', 'Academic', 'Social', 'Sports','Workshops'];//categories to choose from
+    const categories = ['All', 'Academic', 'Social', 'Sports','Workshops']; //categories to choose from
 //filter events based on what the user chooses
     const filteredEvents = MOCK_EVENTS.filter((event)=>{
         const matchesSearch=

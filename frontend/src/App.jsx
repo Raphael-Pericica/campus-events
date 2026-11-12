@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMe, logout } from './api'
+import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import VerifyPage from './pages/VerifyPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
