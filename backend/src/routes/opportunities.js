@@ -1,6 +1,14 @@
 const express = require('express');
+const { requireAuth } = require('../middleware/requireAuth');
+const { requireRole } = require('../middleware/requireRole');
 
 const router = express.Router();
+
+// who is allowed to create, edit and delete opportunities
+// only employers for now, if that changes (e.g. admins too) just add the role here:
+//   requireRole('employer', 'admin')
+// viewing (GET) stays public so anyone can browse without logging in
+const canManageOpportunities = [requireAuth, requireRole('employer')];
 
 const opportunities = [
     { id: 1, title: "Computer Science Tutor", category: "Campus Job" },
@@ -37,7 +45,7 @@ router.get('/', (req, res) => {
 
 });
 
-router.post('/', (req, res) => {
+router.post('/', canManageOpportunities, (req, res) => {
 
     const { title, category } = req.body || {}; // || {} so a request with no body doesnt crash
 
@@ -59,7 +67,7 @@ router.post('/', (req, res) => {
 
 });
 
-router.delete('/:id', (req, res) => {
+router.delete('/:id', canManageOpportunities, (req, res) => {
 
     const id = Number(req.params.id);
 
@@ -81,7 +89,7 @@ router.delete('/:id', (req, res) => {
 
 });
 
-router.patch('/:id', (req, res) => {
+router.patch('/:id', canManageOpportunities, (req, res) => {
 
     const id = Number(req.params.id);
 

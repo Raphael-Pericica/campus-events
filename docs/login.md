@@ -1,7 +1,7 @@
 # Login
 
 Accounts and sessions. Both are **in memory until we have a database**, so a restart wipes them.
-Roles are also waiting for the database, so every account is a `student` for now.
+Every new account is a `student`. Role checks are described in `roles.md`.
 
 ## API
 
@@ -26,9 +26,11 @@ Successful replies give `{ "user": { "email", "role", "verified" } }`, except lo
 
 ```js
 const { requireAuth, requireVerified } = require('../middleware/requireAuth');
+const { requireRole } = require('../middleware/requireRole');
 
 router.get('/profile', requireAuth, handler); //any logged in user, req.user is the account
 router.post('/:id/signup', requireAuth, requireVerified, handler); //verified users only
+router.post('/', requireAuth, requireRole('employer'), handler); //employers only, see roles.md
 ```
 
 ## Limits
@@ -42,8 +44,7 @@ router.post('/:id/signup', requireAuth, requireVerified, handler); //verified us
 
 ## Still to do
 
-- Roles and permanent storage, when the database is built
-- Put `requireAuth` and role checks on the opportunities routes. `POST`, `PATCH` and `DELETE` work logged out for now
+- Permanent storage, when the database is built
 - Change password, log out everywhere and delete account
 - `app.set('trust proxy', 1)` when we deploy, see `email-verification.md`
 
