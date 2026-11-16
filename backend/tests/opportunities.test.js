@@ -189,10 +189,10 @@ describe('input checks', () => {
     });
 
     test('sorts opportunities by earliest closing date first', async () => {
-        await request(freshApp).post('/api/opportunities').send({
+        await freshEmployer.post('/api/opportunities').send({
             title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
         });
-        await request(freshApp).post('/api/opportunities').send({
+        await freshEmployer.post('/api/opportunities').send({
             title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
         });
 
@@ -204,10 +204,10 @@ describe('input checks', () => {
     });
 
     test('sorts opportunities by latest closing date first', async () => {
-        await request(freshApp).post('/api/opportunities').send({
+        await freshEmployer.post('/api/opportunities').send({
             title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
         });
-        await request(freshApp).post('/api/opportunities').send({
+        await freshEmployer.post('/api/opportunities').send({
             title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
         });
 
@@ -219,7 +219,7 @@ describe('input checks', () => {
     });
 
     test('rejects an invalid closing date when creating an opportunity', async () => {
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '2026-02-30' });
 
@@ -227,7 +227,7 @@ describe('input checks', () => {
     });
 
     test('updates an opportunity closing date', async () => {
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .patch('/api/opportunities/1')
             .send({ closingDate: '2026-12-01' });
 
@@ -244,7 +244,7 @@ describe('input checks', () => {
     });
 
     test('opportunities without a closing date sort last in both directions', async () => {
-        await request(freshApp).post('/api/opportunities').send({
+        await freshEmployer.post('/api/opportunities').send({
             title: 'Dated role', category: 'Campus Job', closingDate: '2026-12-10'
         });
 
@@ -256,7 +256,7 @@ describe('input checks', () => {
     });
 
     test('rejects a closing date in the wrong format when creating', async () => {
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '11/12/2026' });
 
@@ -264,7 +264,7 @@ describe('input checks', () => {
     });
 
     test('rejects a blank closing date when creating', async () => {
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '' });
 
@@ -272,7 +272,7 @@ describe('input checks', () => {
     });
 
     test('an opportunity can be created without a closing date', async () => {
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job' });
 
@@ -281,18 +281,18 @@ describe('input checks', () => {
     });
 
     test('sending null clears a closing date', async () => {
-        await request(freshApp).patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+        await freshEmployer.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
 
-        const res = await request(freshApp).patch('/api/opportunities/1').send({ closingDate: null });
+        const res = await freshEmployer.patch('/api/opportunities/1').send({ closingDate: null });
 
         expect(res.status).toBe(200);
         expect(res.body.closingDate).toBeNull();
     });
 
     test('an invalid closing date on update is rejected and changes nothing', async () => {
-        await request(freshApp).patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+        await freshEmployer.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
 
-        const res = await request(freshApp)
+        const res = await freshEmployer
             .patch('/api/opportunities/1')
             .send({ title: 'New title', closingDate: '2026-02-30' });
         const after = await request(freshApp).get('/api/opportunities?id=1');

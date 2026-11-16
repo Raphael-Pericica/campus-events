@@ -128,6 +128,15 @@ const res = await student.post('/api/opportunities').send({ ... });
 expect(res.status).toBe(403);
 ```
 
+## Frontend
+
+`backend/public/script.js` still shows the Add, Edit and Delete buttons to everyone. Since there are no employer accounts yet, those buttons now fail with "Could not add / delete / update opportunity" (the API replies `401` or `403`).
+That's expected. Once employers exist, the page should:
+- call `GET /api/auth/me` and only show those buttons when `user.role === 'employer'`
+- show the `error` message from the reply instead of a generic alert
+
+`fetch` sends the session cookie automatically on the same site, so no extra headers are needed.
+
 ## To do
 - Decide whether admins can also manage opportunities. If so, it's a one line change in `canManageOpportunities`.
 - Employers can only edit or delete **their own** opportunities, once the database has `created_by`
