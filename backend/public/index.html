@@ -44,11 +44,85 @@
         .delete {
             color: #c62828;
         }
+
+        .opportunities-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .opportunities-toolbar label {
+            font-weight: bold;
+        }
+
+        .closing-date {
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .theme-toggle {
+            background: #006b7a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+        }
+
+        body.dark-mode {
+            background: #1e1e1e;
+            color: #f1f1f1;
+        }
+
+        body.dark-mode h1 {
+            color: #66c7d4;
+        }
+
+        body.dark-mode form,
+        body.dark-mode .job {
+            background: #2d2d2d;
+        }
+
+        body.dark-mode .job {
+            border-color: #555;
+        }
+
+        body.dark-mode .closing-date {
+            color: #c5c5c5;
+        }
+
+        body.dark-mode input,
+        body.dark-mode select {
+            background: #3a3a3a;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode button:not(.theme-toggle) {
+            background: #444;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode .theme-toggle {
+            background: #66c7d4;
+            color: #1e1e1e;
+        }
     </style>
 </head>
 
 <body>
-    <h1>MUHub</h1>
+    <div class="page-header">
+        <h1>MUHub</h1>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
+    </div>
     <h2>Manage Opportunities</h2>
 
     <h3>Add a new opportunity</h3>
@@ -61,10 +135,22 @@
             <option value="Internship">Internship</option>
         </select>
 
+        <label for="closingDate">Closing date</label>
+        <input id="closingDate" type="date" required>
+
         <button type="submit">Add Opportunity</button>
     </form>
 
-    <h3>Available opportunities</h3>
+    <div class="opportunities-toolbar">
+        <h3>Available opportunities</h3>
+        <label for="sortOrder">
+            Sort by closing date:
+            <select id="sortOrder">
+                <option value="asc">Earliest closing</option>
+                <option value="desc">Latest closing</option>
+            </select>
+        </label>
+    </div>
 
     <div id="jobs"></div>
 

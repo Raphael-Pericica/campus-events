@@ -188,6 +188,120 @@ describe('input checks', () => {
         freshEmployer = await loginAs('employer', freshApp, freshStore);
     });
 
+    test('sorts opportunities by earliest closing date first', async () => {
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
+        });
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
+        });
+
+        const res = await request(freshApp).get('/api/opportunities?sort=closingDate&order=asc');
+
+        expect(res.status).toBe(200);
+        expect(res.body[0].title).toBe('Earlier role');
+        expect(res.body[1].title).toBe('Later role');
+    });
+
+    test('sorts opportunities by latest closing date first', async () => {
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
+        });
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
+        });
+
+        const res = await request(freshApp).get('/api/opportunities?sort=closingDate&order=desc');
+
+        expect(res.status).toBe(200);
+        expect(res.body[0].title).toBe('Later role');
+        expect(res.body[1].title).toBe('Earlier role');
+    });
+
+    test('rejects an invalid closing date when creating an opportunity', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 'Test role', category: 'Campus Job', closingDate: '2026-02-30' });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('updates an opportunity closing date', async () => {
+        const res = await request(freshApp)
+            .patch('/api/opportunities/1')
+            .send({ closingDate: '2026-12-01' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.closingDate).toBe('2026-12-01');
+    });
+
+    //these are just for the temp opportunities currently in the code to check 
+    test('built-in opportunities have a closingDate of null', async () => {
+        const res = await request(freshApp).get('/api/opportunities');
+
+        expect(res.status).toBe(200);
+        res.body.forEach(job => expect(job.closingDate).toBeNull());
+    });
+
+    test('opportunities without a closing date sort last in both directions', async () => {
+        await request(freshApp).post('/api/opportunities').send({
+            title: 'Dated role', category: 'Campus Job', closingDate: '2026-12-10'
+        });
+
+        const asc = await request(freshApp).get('/api/opportunities?sort=closingDate&order=asc');
+        const desc = await request(freshApp).get('/api/opportunities?sort=closingDate&order=desc');
+
+        expect(asc.body[0].title).toBe('Dated role');
+        expect(desc.body[0].title).toBe('Dated role');
+    });
+
+    test('rejects a closing date in the wrong format when creating', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 'Test role', category: 'Campus Job', closingDate: '11/12/2026' });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('rejects a blank closing date when creating', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 'Test role', category: 'Campus Job', closingDate: '' });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('an opportunity can be created without a closing date', async () => {
+        const res = await request(freshApp)
+            .post('/api/opportunities')
+            .send({ title: 'Test role', category: 'Campus Job' });
+
+        expect(res.status).toBe(201);
+        expect(res.body.closingDate).toBeNull();
+    });
+
+    test('sending null clears a closing date', async () => {
+        await request(freshApp).patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+
+        const res = await request(freshApp).patch('/api/opportunities/1').send({ closingDate: null });
+
+        expect(res.status).toBe(200);
+        expect(res.body.closingDate).toBeNull();
+    });
+
+    test('an invalid closing date on update is rejected and changes nothing', async () => {
+        await request(freshApp).patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+
+        const res = await request(freshApp)
+            .patch('/api/opportunities/1')
+            .send({ title: 'New title', closingDate: '2026-02-30' });
+        const after = await request(freshApp).get('/api/opportunities?id=1');
+
+        expect(res.status).toBe(400);
+        expect(after.body[0].closingDate).toBe('2026-12-01');
+        expect(after.body[0].title).not.toBe('New title');
+    });
+
     test('filters can be combined (category and title)', async () => {
         const res = await request(freshApp)
             .get('/api/opportunities?category=Campus%20Job&title=lab');
