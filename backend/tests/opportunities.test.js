@@ -23,7 +23,7 @@ async function loginAs(role, appToUse = app, store = userStore) {
 //only organisers can create, edit and delete, so the tests below use an organiser
 let organiser;
 beforeAll(async () => {
-    employer = await loginAs('organiser');
+    organiser = await loginAs('organiser');
 });
 
 describe('GET /api/opportunities', () => {
@@ -116,7 +116,7 @@ describe('GET /api/opportunities', () => {
 	        category: "Campus Job"
 	    };
 
-	    const res = await employer
+	    const res = await organiser
 	        .post('/api/opportunities')
 	        .send(newJob);
 
@@ -133,7 +133,7 @@ describe('DELETE /api/opportunities/:id', () => {
 
     test('deletes an opportunity by id', async () => {
 
-        const res = await employer
+        const res = await organiser
             .delete('/api/opportunities/2');
 
         expect(res.status).toBe(200);
@@ -152,13 +152,13 @@ describe('PATCH /api/opportunities/:id', () => {
             category: "Campus Job"
         };
 
-        const created = await employer
+        const created = await organiser
             .post('/api/opportunities')
             .send(newJob);
 
         const id = created.body.id;
 
-        const res = await employer
+        const res = await organiser
             .patch(`/api/opportunities/${id}`)
             .send({
                 title: "Senior Mathematics Tutor"
@@ -177,7 +177,7 @@ describe('PATCH /api/opportunities/:id', () => {
 describe('input checks', () => {
 
     let freshApp;
-    let freshEmployer;
+    let freshOrganiser;
 
     beforeEach(async () => {
         let freshStore;
@@ -185,14 +185,14 @@ describe('input checks', () => {
             freshApp = require('../src/app');
             freshStore = require('../src/stores/userStore');
         });
-        freshEmployer = await loginAs('employer', freshApp, freshStore);
+        freshOrganiser = await loginAs('organiser', freshApp, freshStore);
     });
 
     test('sorts opportunities by earliest closing date first', async () => {
-        await freshEmployer.post('/api/opportunities').send({
+        await freshOrganiser.post('/api/opportunities').send({
             title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
         });
-        await freshEmployer.post('/api/opportunities').send({
+        await freshOrganiser.post('/api/opportunities').send({
             title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
         });
 
@@ -204,10 +204,10 @@ describe('input checks', () => {
     });
 
     test('sorts opportunities by latest closing date first', async () => {
-        await freshEmployer.post('/api/opportunities').send({
+        await freshOrganiser.post('/api/opportunities').send({
             title: 'Later role', category: 'Campus Job', closingDate: '2026-12-10'
         });
-        await freshEmployer.post('/api/opportunities').send({
+        await freshOrganiser.post('/api/opportunities').send({
             title: 'Earlier role', category: 'Campus Job', closingDate: '2026-11-10'
         });
 
@@ -219,7 +219,7 @@ describe('input checks', () => {
     });
 
     test('rejects an invalid closing date when creating an opportunity', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '2026-02-30' });
 
@@ -227,7 +227,7 @@ describe('input checks', () => {
     });
 
     test('updates an opportunity closing date', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .patch('/api/opportunities/1')
             .send({ closingDate: '2026-12-01' });
 
@@ -244,7 +244,7 @@ describe('input checks', () => {
     });
 
     test('opportunities without a closing date sort last in both directions', async () => {
-        await freshEmployer.post('/api/opportunities').send({
+        await freshOrganiser.post('/api/opportunities').send({
             title: 'Dated role', category: 'Campus Job', closingDate: '2026-12-10'
         });
 
@@ -256,7 +256,7 @@ describe('input checks', () => {
     });
 
     test('rejects a closing date in the wrong format when creating', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '11/12/2026' });
 
@@ -264,7 +264,7 @@ describe('input checks', () => {
     });
 
     test('rejects a blank closing date when creating', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job', closingDate: '' });
 
@@ -272,7 +272,7 @@ describe('input checks', () => {
     });
 
     test('an opportunity can be created without a closing date', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: 'Test role', category: 'Campus Job' });
 
@@ -281,18 +281,18 @@ describe('input checks', () => {
     });
 
     test('sending null clears a closing date', async () => {
-        await freshEmployer.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+        await freshOrganiser.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
 
-        const res = await freshEmployer.patch('/api/opportunities/1').send({ closingDate: null });
+        const res = await freshOrganiser.patch('/api/opportunities/1').send({ closingDate: null });
 
         expect(res.status).toBe(200);
         expect(res.body.closingDate).toBeNull();
     });
 
     test('an invalid closing date on update is rejected and changes nothing', async () => {
-        await freshEmployer.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
+        await freshOrganiser.patch('/api/opportunities/1').send({ closingDate: '2026-12-01' });
 
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .patch('/api/opportunities/1')
             .send({ title: 'New title', closingDate: '2026-02-30' });
         const after = await request(freshApp).get('/api/opportunities?id=1');
@@ -319,7 +319,7 @@ describe('input checks', () => {
     });
 
     test('creating with a title of just spaces is rejected', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: "   ", category: "Campus Job" });
 
@@ -327,7 +327,7 @@ describe('input checks', () => {
     });
 
     test('creating with a title that isnt text is rejected', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .post('/api/opportunities')
             .send({ title: 123, category: "Campus Job" });
 
@@ -335,7 +335,7 @@ describe('input checks', () => {
     });
 
     test('updating to an empty title is rejected and the job is unchanged', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .patch('/api/opportunities/1')
             .send({ title: "" });
 
@@ -346,7 +346,7 @@ describe('input checks', () => {
     });
 
     test('updating a job that doesnt exist gives 404', async () => {
-        const res = await freshEmployer
+        const res = await freshOrganiser
             .patch('/api/opportunities/999')
             .send({ title: "Anything" });
 
@@ -354,14 +354,14 @@ describe('input checks', () => {
     });
 
     test('deleting a job that doesnt exist gives 404', async () => {
-        const res = await freshEmployer.delete('/api/opportunities/999');
+        const res = await freshOrganiser.delete('/api/opportunities/999');
 
         expect(res.status).toBe(404);
     });
 
 });
 
-//checks that only employers can change opportunities (requireRole)
+//checks that only organisers can change opportunities (requireRole)
 //fresh app each time so nothing a test adds or deletes leaks into the next one
 describe('who can change opportunities', () => {
 
@@ -422,8 +422,8 @@ describe('who can change opportunities', () => {
         expect(check.body.length).toBe(1);
     });
 
-    test('an employer can create, edit and delete', async () => {
-        const boss = await loginAs('employer', freshApp, freshStore);
+    test('an organiser can create, edit and delete', async () => {
+        const boss = await loginAs('organiser', freshApp, freshStore);
 
         const created = await boss.post('/api/opportunities').send({ title: "Tutor", category: "Campus Job" });
         expect(created.status).toBe(201);
@@ -440,7 +440,7 @@ describe('who can change opportunities', () => {
         const { requireRole } = require('../src/middleware/requireRole');
 
         expect(() => requireRole()).toThrow();
-        expect(() => requireRole(['employer'])).toThrow();
+        expect(() => requireRole(['organiser'])).toThrow();
     });
 
 });

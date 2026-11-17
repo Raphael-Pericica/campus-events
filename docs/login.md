@@ -30,7 +30,7 @@ const { requireRole } = require('../middleware/requireRole');
 
 router.get('/profile', requireAuth, handler); //any logged in user, req.user is the account
 router.post('/:id/signup', requireAuth, requireVerified, handler); //verified users only
-router.post('/', requireAuth, requireRole('employer'), handler); //employers only, see roles.md
+router.post('/', requireAuth, requireRole('organiser'), handler); //organisers only, see roles.md
 ```
 
 ## Limits

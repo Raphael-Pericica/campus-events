@@ -5,8 +5,8 @@ const { requireRole } = require('../middleware/requireRole');
 const router = express.Router();
 
 // who is allowed to create, edit and delete opportunities
-// only employers for now, if that changes (e.g. admins too) just add the role here:
-//   requireRole('employer', 'admin')
+// only organisers for now, if that changes (e.g. admins too) just add the role here:
+//   requireRole('organiser', 'admin')
 // viewing (GET) stays public so anyone can browse without logging in
 const canManageOpportunities = [requireAuth, requireRole('organiser')];
 

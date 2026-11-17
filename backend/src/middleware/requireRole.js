@@ -1,6 +1,6 @@
 //only lets the request through if the logged in user has one of the allowed roles
 //put it after requireAuth because it needs req.user to be set
-//  router.post('/', requireAuth, requireRole('employer', 'admin'), ...)
+//  router.post('/', requireAuth, requireRole('organiser', 'admin'), ...)
 //not logged in gives 401 (from requireAuth), wrong role gives 403
 
 function requireRole(...roles) {
