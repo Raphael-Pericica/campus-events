@@ -13,7 +13,7 @@ export default function App() {
   const [user, setUser] = useState(undefined)
   const [error, setError] = useState('')
   //which screen a logged out visitor sees 'login' or 'forgot' (forgot password)
-  const [screen, setScreen] = useState('login')
+  const [screen, setScreen] = useState('home')
   //after a password reset fill in their email on the login page and say it worked
   const [loginEmail, setLoginEmail] = useState('')
   const [notice, setNotice] = useState('')
@@ -32,12 +32,37 @@ export default function App() {
   async function handleLogout() {
     await logout().catch(() => {}) //even if the request fails, show the login page again
     setUser(null)
+    setScreen('home')
   }
 
   if (user === undefined) {
     return <p className="app-loading">Loading…</p>
   }
+// logged in but email not verified yet
+if (user && !user.verified) {
+  return (
+    <VerifyPage
+      email={user.email}
+      onVerified={() => setUser({ ...user, verified: true })}
+      onUseDifferentEmail={handleLogout}
+    />
+  )
+}
 
+// showing the HomePage first (MUST be above "if (!user)" so logged-out visitors see it)
+if (screen === 'home') {
+  return (
+    <HomePage
+      onProfileClick={() => {
+        if (user) {
+          setScreen('profile')
+        } else {
+          setScreen('login')
+        }
+      }}
+    />
+  )
+}
   if (!user && screen === 'forgot') {
     return (
       <ForgotPasswordPage
@@ -68,20 +93,10 @@ export default function App() {
             setError('')
             setNotice('')
             setUser(loggedInUser)
+            setScreen('home')
           }}
         />
       </>
-    )
-  }
-
-  // logged in but email not verified yet they cant do anything else until they enter the code
-  if (!user.verified) {
-    return (
-      <VerifyPage
-        email={user.email}
-        onVerified={() => setUser({ ...user, verified: true })}
-        onUseDifferentEmail={handleLogout}
-      />
     )
   }
 
