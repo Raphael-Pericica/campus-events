@@ -8,7 +8,7 @@ const router = express.Router();
 // only employers for now, if that changes (e.g. admins too) just add the role here:
 //   requireRole('employer', 'admin')
 // viewing (GET) stays public so anyone can browse without logging in
-const canManageOpportunities = [requireAuth, requireRole('employer')];
+const canManageOpportunities = [requireAuth, requireRole('organiser')];
 
 const opportunities = [
     { id: 1, title: "Computer Science Tutor", category: "Campus Job", closingDate: null },
