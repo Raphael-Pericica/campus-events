@@ -20,10 +20,10 @@ async function loginAs(role, appToUse = app, store = userStore) {
     return agent;
 }
 
-//only employers can create, edit and delete, so the tests below use an employer
-let employer;
+//only organisers can create, edit and delete, so the tests below use an organiser
+let organiser;
 beforeAll(async () => {
-    employer = await loginAs('employer');
+    employer = await loginAs('organiser');
 });
 
 describe('GET /api/opportunities', () => {
