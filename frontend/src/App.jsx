@@ -12,7 +12,7 @@ export default function App() {
   //undefined = still checking with the backend, null = not logged in, object = logged in
   const [user, setUser] = useState(undefined)
   const [error, setError] = useState('')
-  //which screen a logged out visitor sees 'login' or 'forgot' (forgot password)
+ //which screen to show: 'home', 'login', 'forgot' (forgot password) or 'profile'
   const [screen, setScreen] = useState('home')
   //after a password reset fill in their email on the login page and say it worked
   const [loginEmail, setLoginEmail] = useState('')
@@ -52,15 +52,18 @@ if (user && !user.verified) {
 // showing the HomePage first (MUST be above "if (!user)" so logged-out visitors see it)
 if (screen === 'home') {
   return (
-    <HomePage
-      onProfileClick={() => {
-        if (user) {
-          setScreen('profile')
-        } else {
-          setScreen('login')
-        }
-      }}
-    />
+    <>
+      {error && <p className="app-banner">{error}</p>}
+        <HomePage
+          onProfileClick={() => {
+            if (user) {
+              setScreen('profile')
+            } else {
+              setScreen('login')
+            }
+          }}
+        />
+    </>
   )
 }
   if (!user && screen === 'forgot') {
@@ -107,6 +110,12 @@ if (screen === 'home') {
       <p>
         Signed in as <strong>{user.email}</strong>
       </p>
+      
+      {/* using app-logout since same look as the other button */}
+      <button type="button" className="app-logout" onClick={() => setScreen('home')}>
+        Back to home
+      </button>
+
       <button type="button" className="app-logout" onClick={handleLogout}>
         Log out
       </button>
