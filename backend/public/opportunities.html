@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUHub - Opportunities</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #006b7a;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            margin: 5px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #006b7a;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #004e59;
+        }
+
+        .job-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+
+        .job-card h3 {
+            color: #006b7a;
+            margin-top: 0;
+        }
+
+        .category {
+            color: #555;
+        }
+
+        #message {
+            color: #b42318;
+        }
+
+        /* header with the dark mode button on the right */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            background: #006b7a;
+            color: white;
+        }
+
+        .closing-date {
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        /* dark mode (same colours as Nicholas's original page) */
+        body.dark-mode {
+            background: #1e1e1e;
+            color: #f1f1f1;
+        }
+
+        body.dark-mode h1,
+        body.dark-mode .job-card h3 {
+            color: #66c7d4;
+        }
+
+        body.dark-mode .job-card,
+        body.dark-mode .form-box,
+        body.dark-mode .filters {
+            background: #2d2d2d;
+            border-color: #555;
+        }
+
+        body.dark-mode .category,
+        body.dark-mode .closing-date {
+            color: #c5c5c5;
+        }
+
+        body.dark-mode input,
+        body.dark-mode select,
+        body.dark-mode textarea {
+            background: #3a3a3a;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode button:not(.theme-toggle):not(.delete-button) {
+            background: #444;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode .theme-toggle {
+            background: #66c7d4;
+            color: #1e1e1e;
+        }
+
+        body.dark-mode a {
+            color: #66c7d4;
+        }
+
+        body.dark-mode #message {
+            color: #ff8a80;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page-header">
+        <h1>MUHub Opportunities</h1>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
+    </div>
+
+    <h2>Find an Opportunity</h2>
+
+    <div class="filters">
+
+        <input
+            type="text"
+            id="searchJobs"
+            placeholder="Search opportunities..."
+        >
+
+        <select id="filterCategory">
+            <option value="">All categories</option>
+            <option value="Campus Job">Campus Job</option>
+            <option value="Internship">Internship</option>
+        </select>
+
+        <label for="sortOrder">
+            Sort by closing date:
+            <select id="sortOrder">
+                <option value="asc">Earliest closing</option>
+                <option value="desc">Latest closing</option>
+            </select>
+        </label>
+
+        <button id="filterButton">Search</button>
+
+    </div>
+
+    <h2>Available Opportunities</h2>
+
+    <p id="message"></p>
+
+    <div id="jobs"></div>
+
+    <script src="theme.js"></script>
+    <script src="opportunities.js"></script>
+
+</body>
+</html>
+
