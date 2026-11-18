@@ -11,20 +11,77 @@ const router = express.Router();
 const canManageOpportunities = [requireAuth, requireRole('organiser')];
 
 const opportunities = [
-    { id: 1, title: "Computer Science Tutor", category: "Campus Job", closingDate: null },
-    { id: 2, title: "Lab Demonstrator", category: "Campus Job", closingDate: null },
-    { id: 3, title: "Software Developer Intern", category: "Internship", closingDate: null }
+    {
+        id: 1,
+        title: "Computer Science Tutor",
+        category: "Campus Job",
+        description: "Help students understand programming concepts.",
+        requirements: "Good knowledge of programming.",
+        location: "Maynooth University",
+        applicationLink: "",
+        closingDate: null
+    },
+    {
+        id: 2,
+        title: "Lab Demonstrator",
+        category: "Campus Job",
+        description: "Assist students during computer science labs.",
+        requirements: "Experience with Java or Python.",
+        location: "Maynooth University",
+        applicationLink: "",
+        closingDate: null
+    },
+    {
+        id: 3,
+        title: "Software Developer Intern",
+        category: "Internship",
+        description: "Help develop and test software applications.",
+        requirements: "Basic programming and problem-solving skills.",
+        location: "Maynooth, Co. Kildare",
+        applicationLink: "",
+        closingDate: null
+    }
 ];
 
-// turns a search value from the URL into lowercase text, or null if it isn't usable
-// (?category=a&category=b gives an array instead of text, which used to crash .toLowerCase())
+// Limits so one opportunity can't hold a huge amount of text
+const MAX_DETAIL_LENGTH = 2000; // description and requirements
+const MAX_SHORT_LENGTH = 200; // title, category and location
+const MAX_LINK_LENGTH = 500;
+
+// convert search text to lowercase
 function searchText(value) {
-    return typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : null;
+    return typeof value === 'string' && value.trim()
+        ? value.trim().toLowerCase()
+        : null;
 }
 
-// a title or category has to be actual text, not empty, just spaces, or a number/object
+// check that a value is non-empty text
 function isText(value) {
     return typeof value === 'string' && value.trim() !== '';
+}
+
+// check that optional fields contain text
+function validText(value) {
+    return value === undefined || typeof value === 'string';
+}
+
+// true if the text is too long (missing values count as fine)
+function tooLong(value, max) {
+    return typeof value === 'string' && value.trim().length > max;
+}
+
+// Checks every field that has a length limit. Returns an error message, or null if all are fine.
+function lengthProblem({ title, category, location, description, requirements, applicationLink }) {
+    if ([title, category, location].some(value => tooLong(value, MAX_SHORT_LENGTH))) {
+        return `Title, category and location must be ${MAX_SHORT_LENGTH} characters or less`;
+    }
+    if ([description, requirements].some(value => tooLong(value, MAX_DETAIL_LENGTH))) {
+        return `Description and requirements must be ${MAX_DETAIL_LENGTH} characters or less`;
+    }
+    if (tooLong(applicationLink, MAX_LINK_LENGTH)) {
+        return `Application link must be ${MAX_LINK_LENGTH} characters or less`;
+    }
+    return null;
 }
 
 // Accept only real calendar dates in YYYY-MM-DD format.
@@ -37,14 +94,33 @@ function isValidDate(value) {
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// check that an application link is valid
+function validLink(link) {
+    if (link === undefined || link === "") {
+        return true;
+    }
+
+    if (typeof link !== "string") {
+        return false;
+    }
+
+    try {
+        const url = new URL(link);
+
+        return url.protocol === "https:" ||
+               url.protocol === "http:";
+    } catch {
+        return false;
+    }
+}
+
+// GET - view and filter opportunities
 router.get('/', (req, res) => {
 
     const category = searchText(req.query.category);
     const title = searchText(req.query.title);
     const id = req.query.id;
 
-    // every filter that was given has to match, so they can be combined
-    // e.g. ?category=campus&title=tutor
     const filtered = opportunities.filter(job =>
         (!category || job.category.toLowerCase().includes(category)) &&
         (!title || job.title.toLowerCase().includes(title)) &&
@@ -63,18 +139,43 @@ router.get('/', (req, res) => {
         });
     }
 
-    res.status(200).json(filtered);
-
+    return res.status(200).json(filtered);
 });
 
+// POST - create an opportunity
 router.post('/', canManageOpportunities, (req, res) => {
 
-    const { title, category, closingDate } = req.body || {}; // || {} so a request with no body doesnt crash
+    const {
+        title,
+        category,
+        description,
+        requirements,
+        location,
+        applicationLink,
+        closingDate
+    } = req.body || {};
 
     if (!isText(title) || !isText(category)) {
         return res.status(400).json({
             error: "Title and category are required"
         });
+    }
+
+    if (![description, requirements, location, applicationLink].every(validText)) {
+        return res.status(400).json({
+            error: "Job details must be text"
+        });
+    }
+
+    if (!validLink(applicationLink)) {
+        return res.status(400).json({
+            error: "Application link must be a valid HTTP or HTTPS URL"
+        });
+    }
+
+    const tooLongError = lengthProblem(req.body || {});
+    if (tooLongError) {
+        return res.status(400).json({ error: tooLongError });
     }
 
     if (closingDate !== undefined && closingDate !== null && !isValidDate(closingDate)) {
@@ -87,15 +188,19 @@ router.post('/', canManageOpportunities, (req, res) => {
         id: Math.max(0, ...opportunities.map(job => job.id)) + 1,
         title: title.trim(),
         category: category.trim(),
+        description: (description || "").trim(),
+        requirements: (requirements || "").trim(),
+        location: (location || "").trim(),
+        applicationLink: (applicationLink || "").trim(),
         closingDate: closingDate || null
     };
 
     opportunities.push(newJob);
 
     return res.status(201).json(newJob);
-
 });
 
+// DELETE - remove an opportunity
 router.delete('/:id', canManageOpportunities, (req, res) => {
 
     const id = Number(req.params.id);
@@ -115,9 +220,9 @@ router.delete('/:id', canManageOpportunities, (req, res) => {
     return res.status(200).json({
         message: "Opportunity deleted"
     });
-
 });
 
+// PATCH - update an existing opportunity
 router.patch('/:id', canManageOpportunities, (req, res) => {
 
     const id = Number(req.params.id);
@@ -132,19 +237,45 @@ router.patch('/:id', canManageOpportunities, (req, res) => {
         });
     }
 
-    const { title, category, closingDate } = req.body || {}; // || {} so a request with no body doesnt crash
+    const {
+        title,
+        category,
+        description,
+        requirements,
+        location,
+        applicationLink,
+        closingDate
+    } = req.body || {};
 
-    // check everything before changing anything, so a bad request doesn't half update the job
+    // validate title and category before updating
     if (title !== undefined && !isText(title)) {
         return res.status(400).json({
-            error: "Title cannot be empty"
+            error: "Title must be text"
         });
     }
 
     if (category !== undefined && !isText(category)) {
         return res.status(400).json({
-            error: "Category cannot be empty"
+            error: "Category must be text"
         });
+    }
+
+    // validate the additional job details
+    if (![description, requirements, location, applicationLink].every(validText)) {
+        return res.status(400).json({
+            error: "Job details must be text"
+        });
+    }
+
+    if (!validLink(applicationLink)) {
+        return res.status(400).json({
+            error: "Application link must be a valid HTTP or HTTPS URL"
+        });
+    }
+
+    const tooLongError = lengthProblem(req.body || {});
+    if (tooLongError) {
+        return res.status(400).json({ error: tooLongError });
     }
 
     if (closingDate !== undefined && closingDate !== null && !isValidDate(closingDate)) {
@@ -153,6 +284,7 @@ router.patch('/:id', canManageOpportunities, (req, res) => {
         });
     }
 
+    // update only the fields provided
     if (title !== undefined) {
         job.title = title.trim();
     }
@@ -161,12 +293,27 @@ router.patch('/:id', canManageOpportunities, (req, res) => {
         job.category = category.trim();
     }
 
+    if (description !== undefined) {
+        job.description = description.trim();
+    }
+
+    if (requirements !== undefined) {
+        job.requirements = requirements.trim();
+    }
+
+    if (location !== undefined) {
+        job.location = location.trim();
+    }
+
+    if (applicationLink !== undefined) {
+        job.applicationLink = applicationLink.trim();
+    }
+
     if (closingDate !== undefined) {
         job.closingDate = closingDate;
     }
 
     return res.status(200).json(job);
-
 });
 
 module.exports = router;

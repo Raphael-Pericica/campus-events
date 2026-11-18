@@ -359,6 +359,104 @@ describe('input checks', () => {
         expect(res.status).toBe(404);
     });
 
+    // ---- job details (description, requirements, location, application link) ----
+
+    const details = {
+        title: 'Library Assistant',
+        category: 'Campus Job',
+        description: 'Help students find books.',
+        requirements: 'Good communication skills.',
+        location: 'John Paul II Library',
+        applicationLink: 'https://example.com/apply',
+        closingDate: '2026-12-01'
+    };
+
+    test('job details and a closing date are saved together when creating', async () => {
+        const res = await freshOrganiser.post('/api/opportunities').send(details);
+
+        expect(res.status).toBe(201);
+        expect(res.body).toMatchObject(details);
+
+        const check = await request(freshApp).get(`/api/opportunities?id=${res.body.id}`);
+        expect(check.body[0]).toMatchObject(details);
+    });
+
+    test('job details are optional and default to empty text', async () => {
+        const res = await freshOrganiser
+            .post('/api/opportunities')
+            .send({ title: 'Quick job', category: 'Internship' });
+
+        expect(res.status).toBe(201);
+        expect(res.body.description).toBe('');
+        expect(res.body.applicationLink).toBe('');
+    });
+
+    test('an application link that isnt http or https is rejected', async () => {
+        for (const applicationLink of ['javascript:alert(1)', 'ftp://example.com', 'not a link']) {
+            const res = await freshOrganiser
+                .post('/api/opportunities')
+                .send({ title: 'Job', category: 'Campus Job', applicationLink });
+
+            expect(res.status).toBe(400);
+        }
+    });
+
+    test('job details that arent text are rejected', async () => {
+        const res = await freshOrganiser
+            .post('/api/opportunities')
+            .send({ title: 'Job', category: 'Campus Job', description: 123 });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('a description over 2000 characters is rejected', async () => {
+        const res = await freshOrganiser
+            .post('/api/opportunities')
+            .send({ title: 'Job', category: 'Campus Job', description: 'a'.repeat(2001) });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('a title over 200 characters is rejected', async () => {
+        const res = await freshOrganiser
+            .post('/api/opportunities')
+            .send({ title: 'a'.repeat(201), category: 'Campus Job' });
+
+        expect(res.status).toBe(400);
+    });
+
+    test('updating changes the job details', async () => {
+        const res = await freshOrganiser
+            .patch('/api/opportunities/1')
+            .send({ description: 'New description', location: 'Eolas Building' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.description).toBe('New description');
+        expect(res.body.location).toBe('Eolas Building');
+        expect(res.body.title).toBe('Computer Science Tutor'); //fields not sent stay the same
+    });
+
+    test('a bad link on update is rejected and changes nothing', async () => {
+        const res = await freshOrganiser
+            .patch('/api/opportunities/1')
+            .send({ description: 'Changed', applicationLink: 'javascript:alert(1)' });
+
+        expect(res.status).toBe(400);
+
+        const check = await request(freshApp).get('/api/opportunities?id=1');
+        expect(check.body[0].description).toBe('Help students understand programming concepts.');
+    });
+
+    test('details and closing date can be updated in the same request', async () => {
+        const res = await freshOrganiser
+            .patch('/api/opportunities/2')
+            .send({ requirements: 'Java', closingDate: '2026-12-24' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.requirements).toBe('Java');
+        expect(res.body.closingDate).toBe('2026-12-24');
+    });
+
 });
 
 //checks that only organisers can change opportunities (requireRole)
@@ -441,6 +539,21 @@ describe('who can change opportunities', () => {
 
         expect(() => requireRole()).toThrow();
         expect(() => requireRole(['organiser'])).toThrow();
+    });
+
+    test('requireRole with a role that doesnt exist throws when the server starts', () => {
+        const { requireRole } = require('../src/middleware/requireRole');
+
+        expect(() => requireRole('organizer')).toThrow(/unknown role/); //american spelling
+        expect(() => requireRole('employer')).toThrow(/unknown role/); //the old name
+        expect(() => requireRole(' organiser')).toThrow(/unknown role/); //space at the start
+        expect(() => requireRole('organiser', 'admin')).not.toThrow();
+    });
+
+    test('an account cant be created with a role that doesnt exist', async () => {
+        await expect(
+            freshStore.createUser({ email: 'typo@mumail.ie', passwordHash: 'x', role: 'organizer' })
+        ).rejects.toThrow(/Unknown role/);
     });
 
 });

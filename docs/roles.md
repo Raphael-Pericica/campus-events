@@ -46,6 +46,8 @@ For each request:
 
 It also checks how it was set up **when the server starts**. `requireRole()`, `requireRole(['admin'])` (an array instead of separate names) and `requireRole('')` all throw an error straight away. Without this, a typo would silently block everyone.
 
+Role names must also be one of the roles in `backend/src/roles.js` (`student`, `organiser`, `admin`), written exactly. So `requireRole('organizer')`, `requireRole('employer')` and `requireRole(' organiser')` throw at startup too. `userStore.createUser` uses the same list, so an account can't be saved with a role that doesn't exist.
+
 ### It has to come after `requireAuth`
 `requireAuth` reads the session cookie and sets `req.user`, and `requireRole` then reads `req.user.role`. Order:
 
@@ -118,8 +120,10 @@ In `backend/tests/opportunities.test.js`, under `who can change opportunities`:
 | Student deletes | `403` and the job is still there |
 | Organiser | Can create, edit and delete |
 | Bad setup | `requireRole()` and `requireRole([...])` throw |
+| Unknown role names | `requireRole('organizer')`, `'employer'` and `' organiser'` throw |
+| Bad role on an account | `createUser` with an unknown role throws |
 
-The older opportunities tests now log in as an organiser first, using the `loginAs(role)` helper at the top of the file.
+The older opportunities tests (including the job details tests from the opportunities enhancements MR) now log in as an organiser first, using the `loginAs(role)` helper at the top of the file.
 Use `loginAs` if you write tests for other role protected routes:
 
 ```js
@@ -130,16 +134,17 @@ expect(res.status).toBe(403);
 
 ## Frontend
 
-`backend/public/script.js` still shows the Add, Edit and Delete buttons to everyone. Since there are no organiser accounts yet, those buttons now fail with "Could not add / delete / update opportunity" (the API replies `401` or `403`).
-That's expected. Once organisers exist, the page should:
-- call `GET /api/auth/me` and only show those buttons when `user.role === 'organiser'`
-- show the `error` message from the reply instead of a generic alert
+`backend/public/manage-opportunities.html` checks who is logged in (`GET /api/auth/me`) when it loads:
+- **Organisers** see the add form and the Edit / Delete buttons.
+- **Students** see the list and a notice that only organisers can make changes.
+- **Logged out** visitors see the list and a notice to log in with an organiser account.
 
-`fetch` sends the session cookie automatically on the same site, so no extra headers are needed.
+This only hides buttons to avoid confusing errors. The backend check is still what stops people.
+`fetch` sends the session cookie automatically on the same site, so no extra headers are needed. Cookies aren't tied to a port, so logging in on the React app (`localhost:5173`) also works for the backend pages on `localhost:3000`.
 
 ## To do
 - Decide whether admins can also manage opportunities. If so, it's a one line change in `canManageOpportunities`.
 - Organisers can only edit or delete **their own** opportunities, once the database has `created_by`
 - A way to give someone the organiser role, other than editing the database by hand
-- Maybe a `ROLES` constant, so role names aren't typed out in lots of places
-- `requireRole(' organiser')` (with spaces) passes the startup check but never matches. It could trim the names
+- ~~A `ROLES` constant~~ Done: `backend/src/roles.js`
+- ~~`requireRole(' organiser')` passes the startup check~~ Done: unknown or misspelled role names now throw at startup

@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUHub - Manage Opportunities</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #006b7a;
+        }
+
+        .form-box, .job-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            margin: 5px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #006b7a;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #004e59;
+        }
+
+        .delete-button {
+            background: #c0392b;
+        }
+
+        .delete-button:hover {
+            background: #922b21;
+        }
+
+        .job-card h3 {
+            color: #006b7a;
+            margin-top: 0;
+        }
+
+        #message {
+            color: #006b7a;
+        }
+
+
+        textarea {
+            display: block;
+            width: 90%;
+            padding: 12px;
+            margin: 10px 5px;
+            font-family: Arial, sans-serif;
+            font-size: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        label {
+            display: block;
+            margin: 12px 5px 4px;
+            font-weight: bold;
+        }
+
+
+        #editSection {
+            margin-top: 25px;
+            border: 2px solid #006b7a;
+        }
+
+        #editSection[hidden] {
+            display: none;
+        }
+
+        #editForm input,
+        #editForm textarea,
+        #editForm select {
+            display: block;
+            width: 90%;
+            box-sizing: border-box;
+            margin: 8px 0 15px;
+            padding: 12px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        #cancelEdit {
+            background: #777;
+        }
+
+        .access-notice {
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #fff4e5;
+            color: #8a4b00;
+        }
+
+        body.dark-mode .access-notice {
+            background: #3d2e1a;
+            color: #ffcf8a;
+        }
+
+        .list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .list-header label {
+            display: inline;
+            margin: 0;
+        }
+
+        /* header with the dark mode button on the right */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            background: #006b7a;
+            color: white;
+        }
+
+        .closing-date {
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        /* dark mode (same colours as Nicholas's original page) */
+        body.dark-mode {
+            background: #1e1e1e;
+            color: #f1f1f1;
+        }
+
+        body.dark-mode h1,
+        body.dark-mode .job-card h3 {
+            color: #66c7d4;
+        }
+
+        body.dark-mode .job-card,
+        body.dark-mode .form-box,
+        body.dark-mode .filters {
+            background: #2d2d2d;
+            border-color: #555;
+        }
+
+        body.dark-mode .category,
+        body.dark-mode .closing-date {
+            color: #c5c5c5;
+        }
+
+        body.dark-mode input,
+        body.dark-mode select,
+        body.dark-mode textarea {
+            background: #3a3a3a;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode button:not(.theme-toggle):not(.delete-button) {
+            background: #444;
+            color: #f1f1f1;
+            border: 1px solid #666;
+        }
+
+        body.dark-mode .theme-toggle {
+            background: #66c7d4;
+            color: #1e1e1e;
+        }
+
+        body.dark-mode a {
+            color: #66c7d4;
+        }
+
+        body.dark-mode #message {
+            color: #66c7d4;
+        }
+
+        body.dark-mode #editSection {
+            border-color: #66c7d4;
+        }
+
+
+    </style>
+</head>
+
+<body>
+
+    <div class="page-header">
+        <h1>MUHub - Manage Opportunities</h1>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
+    </div>
+
+
+    <!-- shown instead of the add form to anyone who isnt an organiser -->
+    <p id="accessNotice" class="access-notice" hidden></p>
+
+    <!-- hidden until we know the user is an organiser -->
+    <div id="addSection" hidden>
+
+    <h2>Add a New Opportunity</h2>
+
+    <div class="form-box">
+
+        <form id="jobForm">
+
+            <input
+                type="text"
+                id="title"
+                placeholder="Job title"
+                required
+            >
+
+            <select id="category">
+                <option value="Campus Job">Campus Job</option>
+                <option value="Internship">Internship</option>
+            </select>
+
+
+            <label for="description">Job description</label>
+            <textarea
+                id="description"
+                placeholder="Describe the opportunity"
+                rows="4"
+            ></textarea>
+
+            <label for="requirements">Requirements</label>
+            <textarea
+                id="requirements"
+                placeholder="What skills or qualifications are required?"
+                rows="3"
+            ></textarea>
+
+            <label for="location">Location</label>
+            <input
+                type="text"
+                id="location"
+                placeholder="e.g. Maynooth University"
+            >
+
+            <label for="applicationLink">Application link</label>
+            <input
+                type="url"
+                id="applicationLink"
+                placeholder="https://example.com/apply"
+            >
+
+            <label for="closingDate">Closing date</label>
+            <input id="closingDate" type="date" required>
+
+
+            <button type="submit">Add Opportunity</button>
+
+        </form>
+
+    </div>
+
+    </div>
+
+    <div class="list-header">
+        <h2>Manage Existing Opportunities</h2>
+        <label for="sortOrder">
+            Sort by closing date:
+            <select id="sortOrder">
+                <option value="asc">Earliest closing</option>
+                <option value="desc">Latest closing</option>
+            </select>
+        </label>
+    </div>
+
+    <p id="message"></p>
+
+    <div id="jobs"></div>
+
+
+    <!-- edit opportunity form, hidden until Edit is clicked -->
+    <div id="editSection" class="form-box" hidden>
+
+        <h2>Edit Opportunity</h2>
+
+        <form id="editForm">
+
+            <label for="editTitle">Job title</label>
+            <input type="text" id="editTitle" required>
+
+            <label for="editCategory">Category</label>
+            <select id="editCategory">
+                <option value="Campus Job">Campus Job</option>
+                <option value="Internship">Internship</option>
+            </select>
+
+            <label for="editDescription">Description</label>
+            <textarea id="editDescription" rows="4"></textarea>
+
+            <label for="editRequirements">Requirements</label>
+            <textarea id="editRequirements" rows="3"></textarea>
+
+            <label for="editLocation">Location</label>
+            <input type="text" id="editLocation">
+
+            <label for="editApplicationLink">Application link</label>
+            <input type="url" id="editApplicationLink">
+
+            <label for="editClosingDate">Closing date (leave empty for none)</label>
+            <input type="date" id="editClosingDate">
+
+            <div class="form-actions">
+                <button type="submit">Save Changes</button>
+                <button type="button" id="cancelEdit">Cancel</button>
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <script src="theme.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
