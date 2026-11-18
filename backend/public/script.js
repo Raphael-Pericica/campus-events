@@ -1,4 +1,39 @@
 let editingJobId = null;
+
+//only organisers can add, edit or delete (the backend checks this too with requireRole)
+//so for everyone else we hide the buttons instead of letting them fail
+let canManage = false;
+
+//asks the backend who is logged in then shows the add form or a notice
+async function checkAccess() {
+
+    const notice = document.getElementById("accessNotice");
+
+    try {
+        const response = await fetch("/api/auth/me");
+
+        if (!response.ok) {
+            //401 means nobody is logged in
+            notice.textContent = "Log in with an organiser account to add, edit or delete opportunities.";
+        } else {
+            const data = await response.json();
+            canManage = data.user.role === "organiser";
+
+            if (!canManage) {
+                notice.textContent = "Only organisers can add, edit or delete opportunities. You can still see them below.";
+            }
+        }
+
+    } catch (error) {
+        //couldnt reach the server so leave editing turned off
+        canManage = false;
+        notice.textContent = "Couldn't check your account, so editing is turned off. Try refreshing the page.";
+    }
+
+    //show the add form for organisers, otherwise show the notice
+    document.getElementById("addSection").hidden = !canManage;
+    notice.hidden = canManage;
+}
  // load all opportunities
 async function loadOpportunities() {
 
@@ -62,8 +97,11 @@ async function loadOpportunities() {
             div.appendChild(title);
             div.appendChild(category);
             div.appendChild(closingDate);
-            div.appendChild(editButton);
-            div.appendChild(deleteButton);
+            //edit and delete only for organisers
+            if (canManage) {
+                div.appendChild(editButton);
+                div.appendChild(deleteButton);
+            }
 
             jobsList.appendChild(div);
         }
@@ -252,6 +290,6 @@ document.getElementById("cancelEdit")
 document.getElementById("sortOrder")
     .addEventListener("change", loadOpportunities);
 
-// load opportunities when page opens
-loadOpportunities();
+//check who is logged in first then load opportunities when page opens
+checkAccess().then(loadOpportunities);
 

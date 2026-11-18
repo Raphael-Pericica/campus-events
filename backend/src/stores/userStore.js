@@ -1,9 +1,14 @@
 //temp storage
+const { ROLES } = require('../roles');
 //email -> { email, passwordHash, role, createdAt }
 const users = new Map();
 
 //creates a new account returns the user, or null if the email is already taken
 async function createUser({ email, passwordHash, role = 'student' }) {
+  //dont save an account with a role that doesnt exist (like a typo) since it would never match anything
+  if (!ROLES.includes(role)) {
+    throw new Error(`Unknown role: ${role}. Valid roles: ${ROLES.join(', ')}`);
+  }
   if (users.has(email)) return null;
 
   const user = { email, passwordHash, role, createdAt: Date.now() };

@@ -109,6 +109,18 @@
             background: #777;
         }
 
+        .access-notice {
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #fff4e5;
+            color: #8a4b00;
+        }
+
+        body.dark-mode .access-notice {
+            background: #3d2e1a;
+            color: #ffcf8a;
+        }
+
         .list-header {
             display: flex;
             align-items: center;
@@ -206,6 +218,12 @@
     </div>
 
 
+    <!-- shown instead of the add form to anyone who isnt an organiser -->
+    <p id="accessNotice" class="access-notice" hidden></p>
+
+    <!-- hidden until we know the user is an organiser -->
+    <div id="addSection" hidden>
+
     <h2>Add a New Opportunity</h2>
 
     <div class="form-box">
@@ -260,6 +278,8 @@
             <button type="submit">Add Opportunity</button>
 
         </form>
+
+    </div>
 
     </div>
 
