@@ -24,9 +24,11 @@ app.use('/api/auth', require('./routes/auth'));
 
 app.use('/api/opportunities', opportunitiesRouter);
 
-//events, societies and notifications
+//events, societies, organiser applications, admin and notifications
 app.use('/api/events', require('./routes/events'));
 app.use('/api/societies', require('./routes/societies'));
+app.use('/api/organiser-applications', require('./routes/applications'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api/notifications', require('./routes/notifications'));
 // ---- add new routes ABOVE this line ----
 app.use(express.static(path.join(__dirname, '../public')));
