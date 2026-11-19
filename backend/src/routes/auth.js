@@ -2,12 +2,15 @@
 //   POST /api/auth/login     { email, password }  -> logs in
 //   POST /api/auth/logout                         -> logs out
 //   GET  /api/auth/me                             -> the logged in user, or 401
+//   GET  /api/auth/profile                        -> same plus name and society
+//   PATCH /api/auth/profile  { name }             -> change your name
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const userStore = require('../stores/userStore');
 const sessionStore = require('../stores/sessionStore');
 const verificationStore = require('../stores/verificationStore');
+const societyStore = require('../stores/societyStore');
 const rateLimit = require('../middleware/rateLimit');
 const emailLimit = require('../middleware/emailLimit');
 const { requireAuth, readCookie, SESSION_COOKIE } = require('../middleware/requireAuth');
@@ -158,6 +161,28 @@ router.post('/logout', async (req, res) => {
 //GET /me who is logged in? The frontend calls this when the page loads
 router.get('/me', requireAuth, async (req, res) => {
   res.json({ user: await publicUser(req.user) });
+});
+
+//GET /profile same as /me plus the name and the society an organiser runs
+//kept separate so /me stays exactly { email, role, verified }
+router.get('/profile', requireAuth, async (req, res) => {
+  const society = req.user.societyId ? await societyStore.findSociety(req.user.societyId) : null;
+  res.json({
+    user: {
+      ...(await publicUser(req.user)),
+      name: req.user.name || null,
+      societyId: society ? society.id : null,
+      societyName: society ? society.name : null,
+    },
+  });
+});
+
+//PATCH /profile { name } change the name organisers see on their attendee list
+router.patch('/profile', requireAuth, async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (name.length > 80) return res.status(400).json({ error: 'Name must be 80 characters or less' });
+  req.user.name = name || null; //in memory for now, a column on users once its in supabase
+  res.json({ user: { ...(await publicUser(req.user)), name: req.user.name } });
 });
 
 module.exports = router;
