@@ -321,6 +321,87 @@ describe('feedback', () => {
   });
 });
 
+describe('organiser applications and admin', () => {
+  test('a student applies, the admin approves, they become an organiser for that society', async () => {
+    const student = await loginAs('student');
+    const admin = await loginAs('admin');
+
+    const applied = await student.agent
+      .post('/api/organiser-applications')
+      .send({ societyName: 'Chess Society', role: 'Secretary', reason: 'We run chess nights' });
+    expect(applied.status).toBe(201);
+    expect((await student.agent.post('/api/organiser-applications').send({ societyName: 'X', role: 'Y' })).status).toBe(409);
+
+    expect((await student.agent.get('/api/organiser-applications')).status).toBe(403);
+    const pending = await admin.agent.get('/api/organiser-applications?status=pending');
+    expect(pending.body.some((a) => a.id === applied.body.id)).toBe(true);
+
+    const approved = await admin.agent.post(`/api/organiser-applications/${applied.body.id}/approve`);
+    expect(approved.body.status).toBe('approved');
+    expect((await admin.agent.post(`/api/organiser-applications/${applied.body.id}/reject`)).status).toBe(409);
+
+    const me = await student.agent.get('/api/auth/me');
+    expect(me.body.user.role).toBe('organiser');
+
+    const society = await societyStore.findSocietyByName('chess society');
+    const created = await student.agent.post('/api/events').send(eventBody({ societyId: society.id }));
+    expect(created.status).toBe(201);
+  });
+
+  test('rejecting tells the student with the note', async () => {
+    const student = await loginAs('student');
+    const admin = await loginAs('admin');
+    const { body } = await student.agent.post('/api/organiser-applications').send({ societyName: 'Fake Soc', role: 'Boss' });
+    await admin.agent.post(`/api/organiser-applications/${body.id}/reject`).send({ note: 'Not a real society' }).expect(200);
+    const notes = await student.agent.get('/api/notifications');
+    expect(notes.body.notifications[0].body).toContain('Not a real society');
+  });
+
+  test('admin can list users and change roles, but not their own', async () => {
+    const admin = await loginAs('admin');
+    const student = await loginAs('student');
+    expect((await student.agent.get('/api/admin/users')).status).toBe(403);
+
+    const users = await admin.agent.get('/api/admin/users');
+    expect(users.body.some((u) => u.email === student.email)).toBe(true);
+    expect(users.body[0]).not.toHaveProperty('passwordHash');
+
+    await admin.agent.patch(`/api/admin/users/${student.email}/role`).send({ role: 'organiser' }).expect(200);
+    expect((await student.agent.get('/api/auth/me')).body.user.role).toBe('organiser');
+    expect((await admin.agent.patch(`/api/admin/users/${admin.email}/role`).send({ role: 'student' })).status).toBe(400);
+    expect((await admin.agent.patch(`/api/admin/users/${student.email}/role`).send({ role: 'king' })).status).toBe(400);
+
+    const stats = await admin.agent.get('/api/admin/stats');
+    expect(stats.status).toBe(200);
+    expect(stats.body.users).toBeGreaterThan(0);
+  });
+});
+
+describe('profile', () => {
+  test('profile adds the name and society, /me stays the same', async () => {
+    const society = await societyStore.createSociety({ name: 'CompSoc' });
+    const linked = await loginAs('organiser', { societyId: society.id });
+
+    const before = await linked.agent.get('/api/auth/profile');
+    expect(before.status).toBe(200);
+    expect(before.body.user).toMatchObject({ email: linked.email, name: null, societyId: society.id, societyName: 'CompSoc' });
+
+    const changed = await linked.agent.patch('/api/auth/profile').send({ name: '  Aoife Byrne ' });
+    expect(changed.status).toBe(200);
+    expect(changed.body.user.name).toBe('Aoife Byrne');
+
+    const me = await linked.agent.get('/api/auth/me');
+    expect(me.body.user).toEqual({ email: linked.email, role: 'organiser', verified: true });
+  });
+
+  test('name has a length limit and you have to be logged in', async () => {
+    const student = await loginAs('student');
+    expect((await student.agent.patch('/api/auth/profile').send({ name: 'x'.repeat(81) })).status).toBe(400);
+    expect((await request(app).get('/api/auth/profile')).status).toBe(401);
+    expect((await request(app).patch('/api/auth/profile').send({ name: 'x' })).status).toBe(401);
+  });
+});
+
 describe('societies', () => {
   test('list, view, follow and unfollow', async () => {
     const society = await societyStore.createSociety({ name: 'Hiking Club' });
