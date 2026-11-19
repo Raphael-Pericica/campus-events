@@ -23,6 +23,11 @@ app.use('/api/auth', require('./routes/passwordReset'));
 app.use('/api/auth', require('./routes/auth'));
 
 app.use('/api/opportunities', opportunitiesRouter);
+
+//events, societies and notifications
+app.use('/api/events', require('./routes/events'));
+app.use('/api/societies', require('./routes/societies'));
+app.use('/api/notifications', require('./routes/notifications'));
 // ---- add new routes ABOVE this line ----
 app.use(express.static(path.join(__dirname, '../public')));
 //Error catches
