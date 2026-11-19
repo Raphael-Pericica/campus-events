@@ -1,6 +1,6 @@
 //displays upcomoing events with search, category filters and bottem nav bar
 //using mock data rn for testing layout before connecting to api.js
-import React, {useState} from 'react';//importing react
+import {useState} from 'react';//importing react
 import './HomePage.css';
 
 /*temp mock to test the layout, we can change to suit us*/
@@ -33,10 +33,9 @@ const MOCK_EVENTS =[
         category: 'Workshops',
     },
 ];
-export default function HomePage (){
+export default function HomePage ({ onProfileClick }){
     const[searchTerm, setSearchTerm]=useState('');//store user input from search bar
     const[selectedCategory, setSelectedCategory]=useState('All');// to track which filter button is choosen
-    const [user, setUser] = useState(null);// stores the logged in users data
 
     const categories = ['All', 'Academic', 'Social', 'Sports','Workshops']; //categories to choose from
 //filter events based on what the user chooses
@@ -130,7 +129,7 @@ then it retains event in array only if conditions pass
                     <span className= "nav-icon">📅</span>
                     <span className= "nav-label">Calender</span>
                 </button>
-                <button className="nav-item">
+                <button className="nav-item" onClick={onProfileClick}>
                     <span className= "nav-icon">👤</span>
                     <span className= "nav-label">Profile</span>
                 </button>
