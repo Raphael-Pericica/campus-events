@@ -1,6 +1,5 @@
 //temp storage for organiser applications (story 17)
 //a student applies for their society, an admin approves or rejects it
-//matches the organiser_applications table in supabase/schema.sql
 
 let applications = []; //{ id, email, societyName, role, reason, status: pending|approved|rejected, reviewedBy, reviewNote, createdAt, reviewedAt }
 let nextId = 1;
