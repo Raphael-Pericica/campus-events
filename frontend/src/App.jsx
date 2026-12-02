@@ -55,6 +55,7 @@ if (screen === 'home') {
     <>
       {error && <p className="app-banner">{error}</p>}
         <HomePage
+        user={user}
           onProfileClick={() => {
             if (user) {
               setScreen('profile')

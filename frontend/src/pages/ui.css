@@ -1,0 +1,517 @@
+/* shared pieces every page uses: cards, buttons, forms, badges
+   same MUHub teal (#006778) as Katie's login and home page */
+
+   .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+  
+  .page h1 {
+    margin: 0 0 4px;
+    font-size: 1.6rem;
+    color: #0f172a;
+  }
+  
+  .page-sub {
+    margin: 0 0 1.25rem;
+    color: #475569;
+  }
+  
+  .back-link {
+    display: inline-block;
+    margin-bottom: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  
+  /* ---------- cards ---------- */
+  
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  
+  .card h2,
+  .card h3 {
+    margin: 0 0 0.6rem;
+    font-size: 1.1rem;
+    color: #0f172a;
+  }
+  
+  .event-card {
+    display: block;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+  }
+  
+  .event-card:hover {
+    color: inherit;
+    border-color: #99c7cf;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
+  }
+  
+  .event-card.is-cancelled {
+    opacity: 0.7;
+  }
+  
+  .event-card.is-cancelled h4 {
+    text-decoration: line-through;
+  }
+  
+  .event-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .event-card h4 {
+    margin: 0.6rem 0 0.2rem;
+    font-size: 1.08rem;
+    color: #0f172a;
+  }
+  
+  .event-card .organiser {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: #475569;
+  }
+  
+  .event-details p {
+    margin: 0.15rem 0;
+    font-size: 0.9rem;
+    color: #334155;
+  }
+  
+  .event-card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.75rem;
+  }
+  
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  
+  .pill-good {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  .pill-warn {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  
+  .pill-bad {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  
+  .pill-muted {
+    background: #e2e8f0;
+    color: #334155;
+  }
+  
+  .availability {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  
+  .tone-good {
+    color: #15803d;
+  }
+  
+  .tone-warn {
+    color: #b45309;
+  }
+  
+  .tone-bad {
+    color: #b91c1c;
+  }
+  
+  .tone-muted {
+    color: #64748b;
+  }
+  
+  .rating-mini {
+    color: #b45309;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  
+  /* ---------- buttons ---------- */
+  
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 1rem;
+    font-weight: 600;
+    border: 2px solid #006778;
+    border-radius: 8px;
+    background: #006778;
+    color: #ffffff;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  
+  .btn:hover:not(:disabled) {
+    background: #00505e;
+    border-color: #00505e;
+    color: #ffffff;
+  }
+  
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  .btn-outline {
+    background: #ffffff;
+    color: #006778;
+  }
+  
+  .btn-outline:hover:not(:disabled) {
+    background: #006778;
+    color: #ffffff;
+  }
+  
+  .btn-danger {
+    background: #ffffff;
+    border-color: #b91c1c;
+    color: #b91c1c;
+  }
+  
+  .btn-danger:hover:not(:disabled) {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+  }
+  
+  .btn-small {
+    min-height: 34px;
+    padding: 5px 12px;
+    font-size: 0.875rem;
+  }
+  
+  .btn-block {
+    width: 100%;
+  }
+  
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  /* ---------- forms ---------- */
+  
+  .form-field {
+    display: block;
+    margin-bottom: 14px;
+  }
+  
+  .form-field > span {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  
+  .form-field small {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+  }
+  
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 1rem;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+  }
+  
+  .form-field textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+  
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+  }
+  
+  @media (max-width: 520px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  /* ---------- messages ---------- */
+  
+  .msg {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+  
+  .msg-error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-left: 4px solid #b91c1c;
+  }
+  
+  .msg-ok {
+    background: #f0fdf4;
+    color: #166534;
+    border-left: 4px solid #16a34a;
+  }
+  
+  .msg-info {
+    background: #eff6ff;
+    color: #1e3a8a;
+    border-left: 4px solid #3b82f6;
+  }
+  
+  .msg-warn {
+    background: #fffbeb;
+    color: #92400e;
+    border-left: 4px solid #d97706;
+  }
+  
+  .empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #64748b;
+  }
+  
+  /* ---------- tabs ---------- */
+  
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+    overflow-x: auto;
+  }
+  
+  .tabs button {
+    padding: 10px 14px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    background: none;
+    color: #475569;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  
+  .tabs button.active {
+    color: #006778;
+    border-bottom-color: #006778;
+  }
+  
+  /* ---------- stars ---------- */
+  
+  .stars {
+    display: inline-flex;
+    gap: 2px;
+    line-height: 1;
+  }
+  
+  .stars .star {
+    color: #cbd5e1;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  
+  .stars button.star {
+    cursor: pointer;
+  }
+  
+  .stars .star.on {
+    color: #f59e0b;
+  }
+  
+  /* ---------- tables ---------- */
+  
+  .table-wrap {
+    overflow-x: auto;
+  }
+  
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  
+  .table th,
+  .table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+  }
+  
+  .table th {
+    color: #475569;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  
+  /* ---------- stats ---------- */
+  
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  
+  .stat {
+    padding: 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+  
+  .stat b {
+    display: block;
+    font-size: 1.6rem;
+    color: #006778;
+    line-height: 1.2;
+  }
+  
+  .stat span {
+    font-size: 0.82rem;
+    color: #475569;
+  }
+  
+  .progress {
+    height: 8px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  
+  .progress > div {
+    height: 100%;
+    background: #006778;
+  }
+  
+  /* ---------- small bits used on a few pages ---------- */
+  
+  .inline-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  
+  .feedback-summary {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  
+  .feedback-summary > div:first-child {
+    text-align: center;
+  }
+  
+  .feedback-summary b {
+    display: block;
+    font-size: 2.4rem;
+    line-height: 1;
+    color: #0f172a;
+  }
+  
+  .feedback-summary p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 0.85rem;
+  }
+  
+  .feedback-bars {
+    flex: 1;
+    display: grid;
+    gap: 4px;
+  }
+  
+  .feedback-bars > div {
+    display: grid;
+    grid-template-columns: 28px 1fr 24px;
+    gap: 8px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #475569;
+  }
+  
+  .comment {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-left: 3px solid #f59e0b;
+    background: #fffbeb;
+    border-radius: 0 8px 8px 0;
+  }
+  
+  .comment p {
+    margin: 4px 0 0;
+  }
+  
+  .application {
+    padding: 12px 0;
+    border-top: 1px solid #e2e8f0;
+  }

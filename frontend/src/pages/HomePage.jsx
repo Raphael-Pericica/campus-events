@@ -1,5 +1,12 @@
 //displays upcomoing events with search, category filters and bottem nav bar
 //using mock data rn for testing layout before connecting to api.js
+/**
+ * update 02/12/26- Katie
+ * displays the student home screen with event search, category filters, and bottom navigation.
+ * only shows full upcoming event cards when a user is logged in; logged-out visitors see a login prompt instead of information.
+ * uses mock event data for layout testing before connecting to api.js.
+ */
+
 import {useState} from 'react';//importing react
 import './HomePage.css';
 
@@ -33,7 +40,7 @@ const MOCK_EVENTS =[
         category: 'Workshops',
     },
 ];
-export default function HomePage ({ onProfileClick }){
+export default function HomePage ({ user, onProfileClick }){
     const[searchTerm, setSearchTerm]=useState('');//store user input from search bar
     const[selectedCategory, setSelectedCategory]=useState('All');// to track which filter button is choosen
 
@@ -49,7 +56,7 @@ export default function HomePage ({ onProfileClick }){
     })
     /* ^ then checks to see whether the search matches event title etc,
 also checks if event matches the button that user selected
-then it retains event in array only if conditions pass
+then it retains event in array only if it passes
 */
 
 /* what the page will have in terms of titles, banners, search inputs
@@ -71,7 +78,7 @@ then it retains event in array only if conditions pass
                 value= {searchTerm}
                 onChange={(e)=> setSearchTerm(e.target.value)}
                 />
-                <span className = "search-icon">🔍</span>
+                <span className = "search-icon">⌕</span>
                 </div>
 
                 {/* category filter section*/}
@@ -91,6 +98,7 @@ then it retains event in array only if conditions pass
                         </section>
 
         <h3 className= "section-title"> Upcoming Events</h3>
+        {user ? (
         {/*main event display section using css grid*/}
         <main className= "events-list">
             {/*if it exists, render cards if not then display an empty state*/}
@@ -114,23 +122,31 @@ then it retains event in array only if conditions pass
             <p className  = "no-results"> No Events matching your results. </p>
             )}  
             </main>
-            
+         ):(
+            <div className="events-locked" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
+                <p>Log in with your student account to view upcoming event details and register.</p>
+                <button type="button" className="register-btn" onClick={onProfileClick}>
+                    Log in to see events
+                </button>
+            </div>
+        )}
+
             {/*bottom nav bar*/}
             <nav className = "bottom-navbar">
                 <button className="nav-item active">
-                    <span className= "nav-icon">🏠</span>
+                    <span className= "nav-icon">⌂</span>
                     <span className= "nav-label">Home</span>
                 </button>
                 <button className="nav-item">
-                    <span className= "nav-icon">🎉</span>
+                    <span className= "nav-icon">✦</span>
                     <span className= "nav-label">Events</span>
                 </button>
                 <button className="nav-item">
-                    <span className= "nav-icon">📅</span>
+                    <span className= "nav-icon">⊞</span>
                     <span className= "nav-label">Calender</span>
                 </button>
                 <button className="nav-item" onClick={onProfileClick}>
-                    <span className= "nav-icon">👤</span>
+                    <span className= "nav-icon">☺</span>
                     <span className= "nav-label">Profile</span>
                 </button>
                 </nav>
