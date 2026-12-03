@@ -48,4 +48,14 @@ async function requireVerified(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requireVerified, readCookie, SESSION_COOKIE };
+//for public pages that show a bit more when youre logged in (like "you're registered"
+//on an event). sets req.user if the cookie is valid, but never replies 401
+async function optionalAuth(req, res, next) {
+  const token = readCookie(req, SESSION_COOKIE);
+  const session = token && (await sessionStore.getSession(token));
+  const user = session && (await userStore.findUser(session.email));
+  if (user) req.user = user;
+  next();
+}
+
+module.exports = { requireAuth, requireVerified, optionalAuth, readCookie, SESSION_COOKIE };
