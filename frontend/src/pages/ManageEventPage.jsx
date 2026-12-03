@@ -279,3 +279,7 @@ export default function ManageEventPage({ id }) {
       {tab === 'people' && <AttendeesTab eventId={e.id} attendees={attendees} />}
       {tab === 'message' && <MessageTab eventId={e.id} count={counts?.registered ?? 0} />}
       {tab === 'feedback' && <FeedbackTab eventId={e.id} />}
+      <CancelBox event={e} onCancelled={refresh} />
+    </div>
+  )
+}

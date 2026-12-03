@@ -1,10 +1,9 @@
-NotificationsPage.jsx (2 KB)
 //everything we told you about: reminders, changes, cancellations, waitlist spots
 import { useEffect } from 'react'
 import { getNotifications, markNotificationsRead } from '../api'
 import Link from '../components/Link'
-import { relative } from '../utils/format'
-import { useLoad } from '../utils/useLoad'
+import { relative } from '../format'
+import { useLoad } from '../useLoad'
 
 export default function NotificationsPage({ user }) {
   const { data, error, loading } = useLoad(() => getNotifications(), [user.email])
@@ -38,3 +37,7 @@ export default function NotificationsPage({ user }) {
             </Link>
           )}
         </div>
+        ))}
+        </div>
+      )
+    }
