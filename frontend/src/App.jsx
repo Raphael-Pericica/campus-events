@@ -3,6 +3,14 @@ import { getMe, logout } from './api'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import VerifyPage from './pages/VerifyPage'
+import CalendarPage from './pages/CalendarPage'
+import MyEventsPage from './pages/MyEventsPage'
+import NotificationsPage from './pages/NotificationsPage'
+//SocietiesPage doesnt have a default export so it needs the curly brackets
+import { SocietiesPage } from './pages/SocietiesPage'
+import ProfilePage from './pages/ProfilePage'
+import EventDetailPage from './pages/EventDetailPage'
+import ManageEventPage from './pages/ManageEventPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import './App.css'
 
@@ -103,7 +111,28 @@ if (screen === 'home') {
       </>
     )
   }
-
+  if (screen === 'profile') {
+    return (
+      <ProfilePage
+        user={user}
+        onUserChange={setUser}
+        onLogout={handleLogout}
+      />
+    )
+  }
+  if (screen === 'calendar') return <CalendarPage user={user} />
+  if (screen === 'my-events') return <MyEventsPage user={user} />
+  if (screen === 'notifications') return <NotificationsPage user={user} />
+  if (screen === 'societies') return <SocietiesPage user={user} />
+  if (screen.startsWith('events/')) {
+    const id = screen.split('/')[1]
+    return <EventDetailPage id={id} user={user} />
+  }
+  if (screen.startsWith('manage/')) {
+    const id = screen.split('/')[1]
+    return <ManageEventPage id={id} user={user} />
+  }
+  
   //placeholder "home" until the real pages exist
   return (
     <main className="app-home">

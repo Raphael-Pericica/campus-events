@@ -1,0 +1,162 @@
+.mu-profile-page {
+    padding-bottom: 85px;
+    background-color: #f4f7f8;
+    min-height: 100vh;
+  }
+  
+  .mu-profile-header {
+    background: linear-gradient(135deg, #006778 0%, #004b57 100%);
+    color: #ffffff;
+    padding: 1.25rem 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #f5b800; /* Maynooth gold accent */
+  }
+  
+  .mu-campus-tag {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: #a7e3ec;
+    margin-bottom: 4px;
+  }
+  
+  .mu-profile-header h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.4rem;
+  }
+  
+  .mu-role-badge {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  
+  .mu-profile-content {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+  
+  .mu-id-card {
+    border-top: 4px solid #006778;
+  }
+  
+  .mu-id-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  
+  .mu-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background-color: #006778;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .mu-id-info h3 {
+    margin: 0 0 2px;
+    color: #0f172a;
+  }
+  
+  .mu-email {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #475569;
+  }
+  
+  .mu-soc-tag {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: #006778;
+  }
+  
+  .mu-saved-msg {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    color: #006778;
+    font-weight: 600;
+  }
+  
+  .mu-links-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.75rem;
+  }
+  
+  .mu-shortcut-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0.9rem 0.6rem;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.15s ease;
+  }
+  
+  .mu-shortcut-tile:hover {
+    border-color: #006778;
+    background-color: #eef7f8;
+    color: #006778;
+  }
+  
+  .mu-tile-icon {
+    font-size: 1.25rem;
+    color: #006778;
+  }
+  
+  .mu-tile-accent {
+    border-color: #006778;
+    background-color: #eef7f8;
+  }
+  
+  .mu-btn-primary {
+    background-color: #006778;
+    color: #ffffff;
+    border: none;
+  }
+  
+  .mu-btn-primary:hover {
+    background-color: #004b57;
+  }
+  
+  .mu-btn-outline {
+    border: 1.5px solid #006778;
+    color: #006778;
+    background: transparent;
+  }
+  
+  .mu-btn-outline:hover {
+    background-color: #006778;
+    color: #ffffff;
+  }
+  
+  .mu-logout-btn {
+    margin-top: 0.5rem;
+  }
