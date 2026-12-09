@@ -1,6 +1,6 @@
 //one event in a list (home page, My Events, society pages, organiser dashboard)
 import Link from './Link'
-import { availability } from '../eventStatus'
+import { availability } from '../utils/eventStatus'
 import { CATEGORY_COLOURS, shortDate, timeRange } from '../utils/format'
 
 export function CategoryBadge({ category }) {

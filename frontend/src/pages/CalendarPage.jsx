@@ -1,7 +1,8 @@
 // monthly campus event calendar — click any day to see what's on
 import { useState } from 'react'
 import Link from '../components/Link'
-import './CalendarPage.css'
+//CalendarPage.css was never pushed so this import broke the build, add it back once the css is in the repo
+//import './CalendarPage.css'
 
 // temp mock events so you can test the calendar layout before hooking up api.js
 const MOCK_CALENDAR_EVENTS = [

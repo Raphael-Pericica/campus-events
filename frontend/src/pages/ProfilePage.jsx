@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { applyToOrganise, getMyApplications, updateProfile } from '../api'
 import Link from '../components/Link'
-import { relative } from '../format'
-import { useLoad } from '../useLoad'
+import { relative } from '../utils/format'
+import { useLoad } from '../utils/useLoad'
 import './ProfilePage.css'
 
 // maps raw backend role names to nice labels for the badge

@@ -2,7 +2,7 @@
 //anyone can browse, organisers can post and remove
 import { useState } from 'react'
 import { createOpportunity, deleteOpportunity, getOpportunities } from '../api'
-import { useLoad } from '../useLoad'
+import { useLoad } from '../utils/useLoad'
 
 function PostForm({ onPosted }) {
   const [form, setForm] = useState({ title: '', category: 'Campus Job', closingDate: '' })

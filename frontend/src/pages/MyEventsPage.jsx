@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { getMyEvents } from '../api'
 import EventCard from '../components/EventCard'
 import Link from '../components/Link'
-import { useLoad } from '../useLoad'
+import { useLoad } from '../utils/useLoad'
 
 export default function MyEventsPage({ user }) {
   const { data, error, loading } = useLoad(() => getMyEvents(), [user.email])

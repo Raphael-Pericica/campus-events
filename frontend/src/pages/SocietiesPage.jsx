@@ -4,7 +4,7 @@ import { followSociety, getEvents, getSocieties, getSociety, unfollowSociety } f
 import EventCard, { CategoryBadge } from '../components/EventCard'
 import Link from '../components/Link'
 import { navigate } from '../router'
-import { useLoad } from '../useLoad'
+import { useLoad } from '../utils/useLoad'
 
 function FollowButton({ society, user, onChange }) {
   const [busy, setBusy] = useState(false)

@@ -2,8 +2,8 @@
 import { useState } from 'react'
 import { getManagedEvents } from '../api'
 import Link from '../components/Link'
-import { shortDate, time } from '../format'
-import { useLoad } from '../useLoad'
+import { shortDate, time } from '../utils/format'
+import { useLoad } from '../utils/useLoad'
 
 export default function OrganiserPage({ user }) {
   const { data, error, loading } = useLoad(() => getManagedEvents(), [user.email])
