@@ -98,7 +98,7 @@ npm test
 | File | Job |
 |---|---|
 | `backend/src/routes/emailVerification.js` | The `/send` and `/confirm` routes |
-| `backend/src/stores/verificationStore.js` | Stores pending codes and verified emails (**in memory for now**) |
+| `backend/src/stores/verificationStore.js` | Stores pending codes and verified emails (in Supabase, see `database.md`) |
 | `backend/src/middleware/rateLimit.js` | Limits requests per IP address |
 | `backend/src/middleware/emailLimit.js` | Limits code emails per email address (across all IPs) |
 | `backend/src/utils/sendEmail.js` | Sends the email through Brevo, or prints it in the terminal if there are no SMTP settings |
@@ -204,15 +204,10 @@ On Windows PowerShell use `curl.exe` instead of `curl`.
 **Status:** To discuss at next team meeting  
 **Raised:** 2026-10-23
 
-### 1. Verification isn't connected to anything yet (most important)
-Verified emails are kept in a `Set` in memory, so **they're wiped every time the server restarts**.
-Accounts can log in before verifying. `requireVerified` exists for routes that need it, but nothing uses it yet.
-
-Once we have a database:
-- add an `email_verified` column to the users table
-- `markVerified` / `isVerified` read and write that column instead of the `Set`
-- pending codes go in a table too (email, code_hash, expires_at, attempts, last_sent_at)
-- routes that need a verified account use `requireVerified`
+### 1. ~~Verification isn't connected to anything yet~~ (done with the database, see `database.md`)
+- `markVerified` / `isVerified` use the `email_verified` column on the users table
+- pending codes are in the `verification_codes` table
+- signing up for events and applying to organise use `requireVerified`
 
 ### 2. ~~No automated tests~~ (done 2026-10-25, see the entry at the top)
 - [x] non-mumail email returns 400

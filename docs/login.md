@@ -1,6 +1,6 @@
 # Login
 
-Accounts and sessions. Both are **in memory until we have a database**, so a restart wipes them.
+Accounts and sessions. Both are saved in Supabase (see `database.md`), so a restart doesn't log anyone out.
 Every new account is a `student`. Role checks are described in `roles.md`.
 
 ## API

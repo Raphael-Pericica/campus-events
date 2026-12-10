@@ -74,7 +74,7 @@ Same setup as `emailVerification.test.js`:
 |                 File                  |                         Job                         |
 |---------------------------------------|-----------------------------------------------------|
 | `backend/src/routes/passwordReset.js` | The `/forgot-password` and `/reset-password` routes |
-| `backend/src/stores/passwordStore.js` | Stores reset codes (**in memory for now**) and uses `userStore` for accounts |
+| `backend/src/stores/passwordStore.js` | Stores reset codes (in Supabase, see `database.md`) and uses `userStore` for accounts |
 | `backend/src/middleware/rateLimit.js` | Limits requests per IP address |
 | `backend/src/middleware/emailLimit.js`| Limits code emails per email address (across all IPs) |
 | `backend/src/utils/sendEmail.js` | Sends the email through Brevo, or prints it in the terminal if there are no SMTP settings |
@@ -203,14 +203,9 @@ You should get one `200` and one `400`.
 **Status:** To discuss at next team meeting  
 **Raised:** 2026-10-28
 
-### 1. Accounts are only in memory until we have a database (most important)
-- `userExists` and `updatePassword` now use the accounts in `userStore` (see `login.md`).
-- Accounts are kept in a `Map` in memory, so **they're wiped every time the server restarts**.
-
-Once we have a database:
-- `userExists` checks the users table
-- `updatePassword` writes the `password_hash` column
-- reset codes go in a table too (email, code_hash, expires_at, attempts, last_sent_at)
+### 1. ~~Accounts are only in memory until we have a database~~ (done, see `database.md`)
+- `userExists` and `updatePassword` use the users table through `userStore`
+- reset codes are in the `password_reset_codes` table
 
 ### 2. ~~Log the user out everywhere after a reset~~ (done with login, see `login.md`)
 A password reset now ends every existing session for that user.

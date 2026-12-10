@@ -2,7 +2,7 @@
 
 **Project:** MUHub  
 **Components:** Backend  
-**Status:** Connection and schema ready. The stores still use in-memory storage and are moved to Supabase next.
+**Status:** All stores save to Supabase.
 
 ---
 
@@ -19,9 +19,13 @@
 
 ## 1. Overview
 
-The backend stores its data in a Supabase (Postgres) database. Until now
-everything lived in memory (`Map`s in `backend/src/stores/`), so all accounts,
-sessions and opportunities were lost whenever the server restarted.
+The backend stores its data in a Supabase (Postgres) database, so accounts,
+logins, societies, events and sign-ups are still there after a restart.
+
+Each file in `backend/src/stores/` has two versions of the same functions: one
+for Supabase and one in memory. Supabase is used when `backend/.env` has the
+keys. Without them, and always in the tests, the in-memory version is used. The
+routes call the same functions either way.
 
 Only the backend talks to Supabase. The frontend keeps calling our own API
 (`/api/...`), and never connects to the database directly.
@@ -40,9 +44,14 @@ dashboard, go to **SQL Editor → New query**, paste all of
 `backend/supabase/schema.sql`, and click **Run**. You can safely run it again,
 because it only creates things that don't exist yet.
 
-**Tests don't use the database.** If the Supabase values aren't set,
-`src/db/supabase.js` exports `null`, and the stores keep using in-memory
-storage. So `npm test` never touches real data.
+**Tests don't use the database.** Jest sets `NODE_ENV=test`, and then
+`src/db/supabase.js` exports `null` even if `.env` has the keys. So `npm test`
+never touches real data, but it also doesn't test the Supabase versions. Try
+those by running the app.
+
+**The first admin:** everyone signs up as a `student`, so change `role` to
+`admin` for one account in the Supabase Table Editor. That admin can then
+approve organisers and change roles on the site.
 
 ## 3. Tables
 
@@ -52,13 +61,14 @@ storage. So `npm test` never touches real data.
 | `id` | uuid, primary key | Made automatically. Every other table links to a user by this, so an email can change without breaking anything |
 | `email` | text, unique | The backend always saves it trimmed and lowercase |
 | `password_hash` | text | bcrypt hash, never the real password |
-| `role` | text | `student` (default), `employer` or `admin` |
+| `role` | text | `student` (default), `organiser` or `admin` |
 | `email_verified` | boolean | Replaces the separate verified-emails list in `verificationStore` |
+| `full_name` | text, nullable | The API calls this `name` |
+| `society_id` | bigint → `societies.id`, nullable | The society an organiser runs, set when an admin approves them |
 | `created_at` | timestamptz | |
 
 Register always creates a `student`. **It must never take `role` from the
-request body**, or anyone could sign up as an admin. For now, make employers
-and admins by changing `role` in the Supabase Table Editor.
+request body**, or anyone could sign up as an admin.
 
 ### `sessions`
 | Column | Type | Notes |
@@ -82,32 +92,51 @@ one attempt in a single SQL statement, and only if the limit hasn't been
 reached. This does the same job as `useAttempt` in the stores: two requests at
 the same moment can't both get an extra guess.
 
+There's no column for when a code was sent. The stores work it out from
+`expires_at` minus `CODE_LIFETIME_MS`, for the "wait before asking again" check.
+
 ### `opportunities`
+**Not used by the app.** The jobs feature is being removed, so this table will go
+with it.
+
 | Column | Type | Notes |
 |---|---|---|
 | `id` | bigint, auto-generated | |
 | `title` | text | |
 | `category` | text | |
 | `closing_date` | date, nullable | The API calls this `closingDate` |
-| `created_by` | uuid → `users.id`, nullable | The employer who posted it. `null` for the 3 built-in ones. If the account is deleted, the post stays and this becomes `null` |
+| `created_by` | uuid → `users.id`, nullable | The organiser who posted it. `null` for the 3 built-in ones. If the account is deleted, the post stays and this becomes `null` |
 | `created_at` | timestamptz | |
 
-`created_by` lets us check that an employer can only edit or delete
+`created_by` lets us check that an organiser can only edit or delete
 **their own** opportunities (admins could edit any). `requireRole` alone only
 checks the role, not who owns the post.
 
 The schema adds the 3 built-in opportunities, but only if the table is empty.
 
-### Other tables in the project
-The Supabase project also has `profiles`, `societies`, `events`,
-`event_registrations`, `tickets` and `announcements`. `schema.sql` doesn't
-touch them. The plan is to merge `profiles` into `users`, and to link
-`event_registrations.user_id` to `users.id`.
+### Societies and events
+| Table | Store | Notes |
+|---|---|---|
+| `societies` | `societyStore` | `name` is unique |
+| `society_follows` | `societyStore` | One row per person per society |
+| `events` | `eventStore` | `created_by` → `users.id`. `capacity` is `null` for no limit. Cancelled events stay, with `status = 'cancelled'` |
+| `event_registrations` | `eventStore` | One row per person per event: `registered`, `waitlisted` or `cancelled` |
+| `event_feedback` | `eventStore` | One review per person per event, rating 1 to 5 |
+| `organiser_applications` | `applicationStore` | `user_id` applied, `reviewed_by` is the admin who decided |
+| `notifications` | `notificationStore` | The bell on the site |
+
+`register_for_event(event_id, user_id)` counts the spots and adds the sign-up in
+one statement. Two people at the exact same moment could still both get the last
+spot, which is fine for this project.
+
+The first database design (`profiles`, `tickets`, `announcements` and its own
+`societies`, `events` and `event_registrations`) was dropped before these tables
+were made.
 
 ### How the schema was tested
-Before anyone ran it on the real project, `schema.sql` was run on a local
+Before anyone ran it on the real project, the first 5 tables were run on a local
 Postgres 17 (PGlite) set up like a Supabase project, with the same
-`anon`/`authenticated`/`service_role` roles and the 6 existing tables. It was
+`anon`/`authenticated`/`service_role` roles and the 6 tables from the first design. It was
 run twice. All 32 checks passed:
 
 - **Setup:** it runs on a project that already has other tables, and running it again gives no errors and no duplicate built-in rows.
@@ -135,14 +164,12 @@ run twice. All 32 checks passed:
 | `backend/package.json` | Added `@supabase/supabase-js` and the `db:check` script |
 | `backend/src/db/supabase.js` | New. One shared Supabase client, or `null` without `.env` values |
 | `backend/scripts/checkDb.js` | New. `npm run db:check`, which checks the connection and that every table exists |
-| `backend/supabase/schema.sql` | New. All tables, the attempt functions, RLS and the built-in data |
+| `backend/supabase/schema.sql` | New. All tables, the sql functions, RLS and the built-in data |
+| `backend/src/db/helpers.js` | New. Error checking, ids and dates, shared by the stores |
+| `backend/src/stores/*.js` | Every store has a Supabase version next to the in-memory one |
+| `backend/src/routes/emailVerification.js`, `passwordReset.js` | Take the code lifetime from the store |
 | `docs/database.md` | This doc |
 
 ## 6. What's Next
 
-- [ ] Run `schema.sql` in Supabase and check with `npm run db:check`
-- [ ] Merge `require-role` into `main`, which brings in `requireRole`
-- [ ] Move each store to Supabase, keeping the same async function names so the routes don't change:
-  `userStore` → `sessionStore` → `verificationStore` → `passwordStore` → opportunities
-- [ ] Set `created_by = req.user.id` when posting, and check ownership on `PATCH`/`DELETE`
-- [ ] Later tables: `applications` (students applying), more opportunity details (description, location, pay), profiles
+- [ ] Remove the jobs feature: `routes/opportunities.js`, its tests and the `opportunities` table
