@@ -98,8 +98,8 @@ then it retains event in array only if it passes
                         </section>
 
         <h3 className= "section-title"> Upcoming Events</h3>
-        {user ? (
         {/*main event display section using css grid*/}
+        {user ? (
         <main className= "events-list">
             {/*if it exists, render cards if not then display an empty state*/}
             {filteredEvents.length > 0? (
