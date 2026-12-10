@@ -6,7 +6,7 @@ import './LoginPage.css'
 
 //onForgotPassword opens the forgot password screen initialEmail and notice are used when
 //coming back from it, so the email is filled in and they see "password updated".
-export default function LoginPage({ onLoggedIn, onForgotPassword, initialEmail = '', notice = '' }) {
+export default function LoginPage({ onLoggedIn, onForgotPassword, onBack, initialEmail = '', notice = '' }) {
   const [mode, setMode] = useState('login') // 'login' or 'register'
   const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState('')
@@ -121,6 +121,13 @@ export default function LoginPage({ onLoggedIn, onForgotPassword, initialEmail =
             {isLogin ? 'Create one' : 'Log in'}
           </button>
         </p>
+        {onBack && (
+          <p className="auth-switch">
+            <button type="button" className="auth-link" onClick={onBack}>
+              Back to home
+            </button>
+          </p>
+        )}
       </div>
     </main>
   )

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { followSociety, getEvents, getSocieties, getSociety, unfollowSociety } from '../api'
 import EventCard, { CategoryBadge } from '../components/EventCard'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import { navigate } from '../router'
 import { useLoad } from '../utils/useLoad'
@@ -42,7 +43,7 @@ export function SocietiesPage({ user }) {
       <p className="page-sub">Follow a society to get an email when they post a new event.</p>
       <div className="search-container">
         <input type="search" placeholder="Search societies…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search societies" />
-        <span className="search-icon">🔍</span>
+        <span className="search-icon"><Icon name="search" size={18} /></span>
       </div>
       {loading && <p className="empty">Loading…</p>}
       {error && <p className="msg msg-error">{error}</p>}
@@ -110,7 +111,7 @@ export function SocietyPage({ id, user }) {
       {upcoming.length === 0 && <p className="empty">Nothing coming up right now.</p>}
       <div className="events-list">
         {upcoming.map((e) => (
-          <EventCard key={e.id} event={e} />
+          <EventCard key={e.id} event={e} locked={!user} />
         ))}
       </div>
 
@@ -121,7 +122,7 @@ export function SocietyPage({ id, user }) {
           </h3>
           <div className="events-list">
             {past.map((e) => (
-              <EventCard key={e.id} event={e} />
+              <EventCard key={e.id} event={e} locked={!user} />
             ))}
           </div>
         </>
