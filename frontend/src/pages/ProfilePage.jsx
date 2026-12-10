@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { applyToOrganise, getMyApplications, updateProfile } from '../api'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import { relative } from '../utils/format'
 import { useLoad } from '../utils/useLoad'
@@ -151,26 +152,26 @@ export default function ProfilePage({ user, onUserChange, onLogout }) {
           <h3>Campus Shortcuts</h3>
           <div className="mu-links-grid">
             <Link className="mu-shortcut-tile" to="/my-events">
-              <span className="mu-tile-icon">✦</span>
+              <span className="mu-tile-icon"><Icon name="ticket" size={22} /></span>
               <span>My Events</span>
             </Link>
             <Link className="mu-shortcut-tile" to="/notifications">
-              <span className="mu-tile-icon">◈</span>
+              <span className="mu-tile-icon"><Icon name="bell" size={22} /></span>
               <span>Notifications</span>
             </Link>
             <Link className="mu-shortcut-tile" to="/societies">
-              <span className="mu-tile-icon">⊞</span>
+              <span className="mu-tile-icon"><Icon name="users" size={22} /></span>
               <span>Societies</span>
             </Link>
             {(user.role === 'organiser' || user.role === 'admin') && (
               <Link className="mu-shortcut-tile mu-tile-accent" to="/organiser">
-                <span className="mu-tile-icon">⚙</span>
+                <span className="mu-tile-icon"><Icon name="clipboard" size={22} /></span>
                 <span>Organiser Hub</span>
               </Link>
             )}
             {user.role === 'admin' && (
               <Link className="mu-shortcut-tile mu-tile-accent" to="/admin">
-                <span className="mu-tile-icon">❖</span>
+                <span className="mu-tile-icon"><Icon name="shield" size={22} /></span>
                 <span>Admin Panel</span>
               </Link>
             )}
@@ -219,26 +220,6 @@ export default function ProfilePage({ user, onUserChange, onLogout }) {
           Log out of MU Account
         </button>
       </main>
-
-      {/* Consistent Bottom Navbar */}
-      <nav className="bottom-navbar">
-        <Link className="nav-item" to="/">
-          <span className="nav-icon">⌂</span>
-          <span className="nav-label">Home</span>
-        </Link>
-        <Link className="nav-item" to="/my-events">
-          <span className="nav-icon">✦</span>
-          <span className="nav-label">Events</span>
-        </Link>
-        <Link className="nav-item" to="/calendar">
-          <span className="nav-icon">⊞</span>
-          <span className="nav-label">Calendar</span>
-        </Link>
-        <Link className="nav-item active" to="/profile">
-          <span className="nav-icon">☺</span>
-          <span className="nav-label">Profile</span>
-        </Link>
-      </nav>
     </div>
   )
 }

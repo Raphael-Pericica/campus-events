@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { getMyEvents } from '../api'
 import EventCard from '../components/EventCard'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import { useLoad } from '../utils/useLoad'
 
@@ -23,7 +24,7 @@ export default function MyEventsPage({ user }) {
 
       {toRate.length > 0 && (
         <p className="msg msg-info">
-          ⭐ You have {toRate.length} past {toRate.length === 1 ? 'event' : 'events'} to rate.{' '}
+          <Icon name="star" size={16} /> You have {toRate.length} past {toRate.length === 1 ? 'event' : 'events'} to rate.{' '}
           <Link to={`/events/${toRate[0].id}`}>Rate {toRate[0].title}</Link>
         </p>
       )}

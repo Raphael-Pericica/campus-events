@@ -10,6 +10,7 @@ import {
   messageAttendees,
 } from '../api'
 import Stars from '../components/Stars'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import { dateTime, shortDate, timeRange } from '../utils/format'
 import { useLoad } from '../utils/useLoad'
@@ -27,7 +28,7 @@ function AttendeesTab({ eventId, attendees }) {
       <div className="ticket-head">
         <h3>People ({list.length})</h3>
         <a className="btn btn-outline btn-small" href={attendeesCsvLink(eventId)} download>
-          ⬇ Download CSV
+          <Icon name="download" size={16} /> Download CSV
         </a>
       </div>
       <p className="page-sub">

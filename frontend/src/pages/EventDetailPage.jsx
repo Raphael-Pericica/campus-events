@@ -11,6 +11,7 @@ import {
 import { CategoryBadge } from '../components/EventCard'
 import { availability } from '../utils/eventStatus'
 import Stars from '../components/Stars'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import { navigate } from '../router'
 import { longDate, relative, timeRange, dateTime } from '../utils/format'
@@ -139,7 +140,7 @@ export default function EventDetailPage({ id, user }) {
 
       <section className="card event-facts">
         <div>
-          <span aria-hidden="true">📅</span>
+          <span aria-hidden="true"><Icon name="calendar" /></span>
           <div>
             <strong>{longDate(event.startsAt)}</strong>
             <p>
@@ -148,14 +149,14 @@ export default function EventDetailPage({ id, user }) {
           </div>
         </div>
         <div>
-          <span aria-hidden="true">📍</span>
+          <span aria-hidden="true"><Icon name="pin" /></span>
           <div>
             <strong>{event.location}</strong>
             <p>Maynooth University</p>
           </div>
         </div>
         <div>
-          <span aria-hidden="true">👥</span>
+          <span aria-hidden="true"><Icon name="users" /></span>
           <div>
             <strong>
               {event.capacity == null
@@ -172,7 +173,7 @@ export default function EventDetailPage({ id, user }) {
         </div>
         {event.signupDeadline && (
           <div>
-            <span aria-hidden="true">⏰</span>
+            <span aria-hidden="true"><Icon name="clock" /></span>
             <div>
               <strong>Sign up by {dateTime(event.signupDeadline)}</strong>
               <p>{new Date(event.signupDeadline) > new Date() ? relative(event.signupDeadline) : 'Sign-ups have closed'}</p>
@@ -181,7 +182,7 @@ export default function EventDetailPage({ id, user }) {
         )}
         {event.averageRating != null && (
           <div>
-            <span aria-hidden="true">⭐</span>
+            <span aria-hidden="true"><Icon name="star" /></span>
             <div>
               <Stars value={event.averageRating} size={18} />
               <p>
@@ -237,7 +238,7 @@ export default function EventDetailPage({ id, user }) {
 
         {mine?.status === 'registered' && (
           <>
-            <h3>{event.isPast ? 'You were registered' : "You're going! 🎉"}</h3>
+            <h3>{event.isPast ? 'You were registered' : "You're going!"}</h3>
             <div className="btn-row" style={{ marginTop: 12 }}>
               {!event.hasStarted && event.status !== 'cancelled' && (
                 <button className="btn btn-danger" onClick={cancel} disabled={busy}>

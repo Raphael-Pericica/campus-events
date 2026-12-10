@@ -1,0 +1,130 @@
+/* month calendar, same teal and gold header as the profile page */
+
+.mu-cal-header {
+  padding: 1.25rem;
+  background: linear-gradient(135deg, #006778 0%, #004b57 100%);
+  color: #ffffff;
+  border-bottom: 3px solid #f5b800;
+}
+
+.mu-cal-header h2 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.mu-cal-header .mu-campus-tag {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #a7e3ec;
+}
+
+.mu-mine-toggle {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mu-mine-toggle.active {
+  background: #ffffff;
+  color: #006778;
+}
+
+/* month name with the arrows either side */
+.mu-cal-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mu-cal-nav h3 {
+  margin: 0;
+}
+
+.mu-month-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #006778;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.mu-month-btn:hover {
+  background: #eef7f8;
+  border-color: #006778;
+}
+
+.mu-cal-weekdays,
+.mu-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.mu-cal-weekdays {
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mu-cal-cell {
+  position: relative;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: #0f172a;
+  font-size: 0.95rem;
+}
+
+button.mu-cal-cell {
+  cursor: pointer;
+}
+
+button.mu-cal-cell:hover {
+  background: #eef7f8;
+}
+
+.mu-cal-cell.today {
+  border-color: #006778;
+  font-weight: 700;
+}
+
+button.mu-cal-cell.selected {
+  background: #006778;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* gold dot under days that have events */
+.mu-event-dot {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d97706;
+  transform: translateX(-50%);
+}
+
+.selected .mu-event-dot {
+  background: #f5b800;
+}

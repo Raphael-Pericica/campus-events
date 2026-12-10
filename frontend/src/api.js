@@ -14,6 +14,9 @@ async function request(path, { method = 'GET', body } = {}) {
     throw new Error("Can't reach the server. Is the backend running?")
   }
 
+  //502 is what the dev server (vite) replies when the backend isnt running
+  if (res.status === 502) throw new Error("Can't reach the server. Is the backend running?")
+
   //every reply from our API is JSON fall back to {} if it somehow isnt
   const data = await res.json().catch(() => ({}))
 
@@ -25,10 +28,10 @@ async function request(path, { method = 'GET', body } = {}) {
   return data
 }
 
-//who is logged in? gives the user or null if nobody is
+//who is logged in? gives the user (with their name and society) or null if nobody is
 export async function getMe() {
   try {
-    const { user } = await request('/api/auth/me')
+    const { user } = await request('/api/auth/profile')
     return user
   } catch (error) {
     if (error.status === 401) return null
