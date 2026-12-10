@@ -9,7 +9,7 @@ const { verificationEmail } = require('../utils/emailTemplates'); //the nice loo
 
 const router = express.Router(); //its a mini app that holds a group of routes
 
-const CODE_LIFETIME_MS = 10 * 60 * 1000; //codes last 10 minutes max
+const CODE_LIFETIME_MS = store.CODE_LIFETIME_MS; //10 minutes, set in verificationStore
 const RESEND_COOLDOWN_MS = 60 * 1000; //wait 60 seconds before sending another
 const MAX_ATTEMPTS = 5; //wrong guesses allowed per code
 

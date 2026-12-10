@@ -4,7 +4,11 @@
 require('dotenv').config();
 const supabase = require('../src/db/supabase');
 
-const TABLES = ['users', 'sessions', 'verification_codes', 'password_reset_codes', 'opportunities'];
+const TABLES = [
+  'users', 'sessions', 'verification_codes', 'password_reset_codes', 'opportunities',
+  'societies', 'events', 'event_registrations', 'event_feedback', 'society_follows',
+  'organiser_applications', 'notifications',
+];
 
 async function main() {
   if (!supabase) {

@@ -90,16 +90,16 @@ Express accepts an array of middleware anywhere it accepts a single one.
 
 Register never sets a role, so every new account is a `student`.
 
-- **Now (in memory):** there's no route for it. Accounts are wiped on restart anyway. Tests create organisers directly with `userStore.createUser({ email, passwordHash, role: 'organiser' })`.
-- **Once the database is linked:** change the `role` column for that user in the Supabase table editor, or with SQL:
+- **Normally:** the student applies, and an admin approves them. An admin can also change any role with `PATCH /api/admin/users/:email/role`.
+- **The first admin:** change the `role` column for that user in the Supabase table editor, or with SQL:
   ```sql
-  update users set role = 'organiser' where email = 'someone@mumail.ie';
+  update users set role = 'admin' where email = 'someone@mumail.ie';
   ```
-- **Later:** an admin only route for changing a user's role.
+- **In the tests:** `userStore.createUser({ email, passwordHash, role: 'organiser' })`.
 
 ## Database notes
 
-`requireRole` itself won't need to change when we move to Supabase. It only reads `req.user.role`. What matters:
+`requireRole` didn't need to change when we moved to Supabase. It only reads `req.user.role`. What matters:
 - The `users` table needs a role column that only allows our roles:
   ```sql
   role text not null default 'student' check (role in ('student', 'organiser', 'admin'))

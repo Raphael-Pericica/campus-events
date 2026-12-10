@@ -12,7 +12,7 @@ const { resetEmail } = require('../utils/emailTemplates');
 
 const router = express.Router();
 
-const CODE_LIFETIME_MS = 15 * 60 * 1000; //reset codes last 15 minutes
+const CODE_LIFETIME_MS = store.CODE_LIFETIME_MS; //15 minutes, set in passwordStore
 const RESEND_COOLDOWN_MS = 60 * 1000; //wait 60 seconds before sending another
 const MAX_ATTEMPTS = 5; //wrong guesses allowed per code
 const MIN_PASSWORD_LENGTH = 8;
